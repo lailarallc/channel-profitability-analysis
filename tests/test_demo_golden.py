@@ -24,7 +24,7 @@ DATA = ROOT / "src" / "data"
 GOLDEN_SHA256 = {
     "channels.json": "3eebb5687091c80f",
     "layers.json": "c639c22549a61741",
-    "trends.json": "05dce8a76e529018",
+    "trends.json": "cd686b90e432ebcd",
 }
 
 
@@ -83,5 +83,24 @@ def test_default_view_matches_headline_basis():
     app = (ROOT / "src" / "components" / "App.tsx").read_text(encoding="utf-8")
     assert "const DEFAULT_TIME_FILTER = 'full'" in app
     cm = (ROOT / "src" / "lib" / "computeMetrics.ts").read_text(encoding="utf-8")
-    # the layer stack subtracts fines explicitly (the P1 fix, in source)
-    assert "d.contribution - d.fines" in cm
+    # Fines are part of trends.json `deductions`, so the filtered-view stack moves
+    # them to their own step and counts them once (fixed 2026-12-05; the old
+    # `d.contribution - d.fines` subtracted them a second time).
+    assert "d.contribution + d.fines - d.promo" in cm
+    assert "d.contribution - d.fines" not in cm
+
+
+def test_filtered_views_over_all_quarters_match_the_annual_view():
+    # Net contribution summed over all 13 quarters, with the filtered-view
+    # formula, equals 3 x the annual-average layers.json figure for every channel.
+    trends = json.loads((DATA / "trends.json").read_text())
+    layers = json.loads((DATA / "layers.json").read_text())
+    for ch in layers[4]["channels"]:
+        name = ch["channel_name"]
+        rows = [c for q in trends for c in q["channels"] if c["channel_name"] == name]
+        net = sum(c["contribution"] - c["promo"] - c["overhead"] for c in rows)
+        fines = sum(c["fines"] for c in rows)
+        assert abs(net / 3 - ch["value"]) < 0.05, name
+        after_fines = next(c["value"] for c in layers[3]["channels"] if c["channel_name"] == name)
+        after_deductions = next(c["value"] for c in layers[2]["channels"] if c["channel_name"] == name)
+        assert abs(fines / 3 - (after_deductions - after_fines)) < 0.05, name

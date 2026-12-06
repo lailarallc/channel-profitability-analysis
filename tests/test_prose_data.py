@@ -266,8 +266,10 @@ def run_validation():
         next(c["margin_pct"] for c in q["channels"] if c["channel_name"] == "Costco")
         for q in trends
     ]
-    r.check_range("Costco trend margin 46%-49%",
-                  min(costco_margins), max(costco_margins), 46, 49.5, tolerance=0.5)
+    # Quarterly deductions now come from the 2026-06-30 pull, which sums to the
+    # annual totals (the older pull ran ~20% high), so trend margins rose.
+    r.check_range("Costco trend margin 47%-49.3%",
+                  min(costco_margins), max(costco_margins), 47.0, 49.3, tolerance=0.5)
 
     return r
 

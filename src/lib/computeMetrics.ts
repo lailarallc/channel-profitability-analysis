@@ -16,8 +16,13 @@ export interface TrendChannel {
   channel_type: string;
   revenue: number;
   cogs: number;
+  /** All deduction types, compliance fines included */
   deductions: number;
+  /** The compliance-fine part of `deductions` (not an extra cost) */
   fines: number;
+  promo: number;
+  /** Chargebacks in the quarter: the base for the assumed dispute labour */
+  chargebacks: number;
   overhead: number;
   disputes_filed: number;
   contribution: number;
@@ -74,6 +79,8 @@ interface TrendAgg {
   cogs: number;
   deductions: number;
   fines: number;
+  promo: number;
+  chargebacks: number;
   overhead: number;
   disputes_filed: number;
   contribution: number;
@@ -88,11 +95,13 @@ export function synthesizeFromTrends(
   const agg = new Map<string, TrendAgg>();
   for (const q of filtered) {
     for (const c of q.channels) {
-      const prev = agg.get(c.channel_name) ?? { type: c.channel_type, revenue: 0, cogs: 0, deductions: 0, fines: 0, overhead: 0, disputes_filed: 0, contribution: 0 };
+      const prev = agg.get(c.channel_name) ?? { type: c.channel_type, revenue: 0, cogs: 0, deductions: 0, fines: 0, promo: 0, chargebacks: 0, overhead: 0, disputes_filed: 0, contribution: 0 };
       prev.revenue += c.revenue;
       prev.cogs += c.cogs;
       prev.deductions += c.deductions;
       prev.fines += c.fines;
+      prev.promo += c.promo;
+      prev.chargebacks += c.chargebacks;
       prev.overhead += c.overhead;
       prev.disputes_filed += c.disputes_filed;
       prev.contribution += c.contribution;
@@ -109,6 +118,7 @@ export function synthesizeFromTrends(
     total_deductions: d.deductions,
     disputes_filed: Math.round(d.disputes_filed),
     total_deduction_events: 0,
+    chargebacks: Math.round(d.chargebacks),
   }));
 
   const layerChannels = (fn: (d: TrendAgg) => number): LayerChannel[] =>
@@ -118,17 +128,18 @@ export function synthesizeFromTrends(
       value: fn(d),
     }));
 
-  // trends.json `contribution` = revenue - cogs - deductions; fines and overhead
-  // are NOT netted in the quarterly rows (holds for every row in the file). The
-  // layer stack must therefore subtract fines and overhead explicitly so filtered
-  // views match the layers.json / methodology-note definition:
-  // net contribution = revenue - COGS - deductions - fines - overhead.
+  // trends.json `contribution` = revenue - cogs - deductions, where deductions
+  // already include compliance fines (`fines` is that part, not an extra cost).
+  // So the stack moves fines from the deductions step to the fines step and
+  // counts them once, then subtracts promo and the assumed dispute labour:
+  // net = revenue - COGS - deductions - promo - labour (definition R), which
+  // matches layers.json over the same quarters.
   const layers: Layer[] = [
     { id: 0, label: 'Revenue', subtitle: '', channels: layerChannels(d => d.revenue) },
     { id: 1, label: 'Gross Margin', subtitle: '', channels: layerChannels(d => d.revenue - d.cogs) },
-    { id: 2, label: 'After Deductions', subtitle: '', channels: layerChannels(d => d.contribution) },
-    { id: 3, label: 'After Fines', subtitle: '', channels: layerChannels(d => d.contribution - d.fines) },
-    { id: 4, label: 'Net Contribution', subtitle: '', channels: layerChannels(d => d.contribution - d.fines - d.overhead) },
+    { id: 2, label: 'After Deductions', subtitle: '', channels: layerChannels(d => d.contribution + d.fines - d.promo) },
+    { id: 3, label: 'After Fines', subtitle: '', channels: layerChannels(d => d.contribution - d.promo) },
+    { id: 4, label: 'Net Contribution', subtitle: '', channels: layerChannels(d => d.contribution - d.promo - d.overhead) },
   ];
 
   return { channels, layers };

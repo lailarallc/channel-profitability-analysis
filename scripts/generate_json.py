@@ -217,20 +217,59 @@ QUARTERLY_REVENUE = {
     "2026-01-01": {"UNFI": 18645.60, "DPI Northwest": 12608.64, "KeHE": 36371.28, "DTC": 2287.90, "Sprouts": 17965.92, "Whole Foods": 19020.96, "Regional Group": 15330.00, "Kroger": 23084.88, "Walmart": 22518.00, "Costco": 25107.84},
 }
 
+# Quarterly deductions, all types (fines included), by deduction_date quarter.
+# Retailers and distributors: fct_retailer_deductions / fct_distributor_deductions,
+# the 2026-06-30 pull (where-the-money-comes-from snapshot); each channel sums to
+# its DEDUCTIONS total above. The earlier constants came from an older pull and
+# ran ~20% high. DTC: shipping, platform fees, refunds, chargebacks (unchanged).
 QUARTERLY_DEDUCTIONS = {
-    "2023-01-01": {"UNFI": 5447.46, "KeHE": 3724.40, "DPI Northwest": 2143.41, "DTC": 10597.70, "Sprouts": 7099.12, "Whole Foods": 7333.10, "Regional Group": 3602.07, "Kroger": 9011.60, "Walmart": 11640.48, "Costco": 7102.46},
-    "2023-04-01": {"UNFI": 10611.39, "KeHE": 6827.02, "DPI Northwest": 3502.62, "DTC": 13201.96, "Sprouts": 17142.60, "Whole Foods": 16829.51, "Regional Group": 10746.80, "Kroger": 18609.37, "Walmart": 21349.20, "Costco": 13126.94},
-    "2023-07-01": {"UNFI": 10611.71, "KeHE": 8570.57, "DPI Northwest": 5036.45, "DTC": 13633.83, "Sprouts": 15146.24, "Whole Foods": 21046.43, "Regional Group": 11219.41, "Kroger": 22079.49, "Walmart": 22117.61, "Costco": 11941.49},
-    "2023-10-01": {"UNFI": 12655.31, "KeHE": 13485.31, "DPI Northwest": 5525.62, "DTC": 18135.62, "Sprouts": 20016.47, "Whole Foods": 21875.63, "Regional Group": 13459.12, "Kroger": 27284.68, "Walmart": 28218.81, "Costco": 17759.85},
-    "2024-01-01": {"UNFI": 15381.64, "KeHE": 9771.78, "DPI Northwest": 5811.08, "DTC": 12478.75, "Sprouts": 18402.39, "Whole Foods": 24240.22, "Regional Group": 12686.93, "Kroger": 26863.13, "Walmart": 26604.90, "Costco": 13224.59},
-    "2024-04-01": {"UNFI": 10338.94, "KeHE": 8694.30, "DPI Northwest": 4041.98, "DTC": 13578.96, "Sprouts": 16062.90, "Whole Foods": 18153.79, "Regional Group": 9594.31, "Kroger": 22169.15, "Walmart": 25909.12, "Costco": 13040.76},
-    "2024-07-01": {"UNFI": 10294.44, "KeHE": 8973.80, "DPI Northwest": 3436.18, "DTC": 12320.15, "Sprouts": 17889.49, "Whole Foods": 22117.01, "Regional Group": 11450.68, "Kroger": 21403.16, "Walmart": 22416.36, "Costco": 15139.47},
-    "2024-10-01": {"UNFI": 8953.63, "KeHE": 10011.09, "DPI Northwest": 8429.99, "DTC": 18890.78, "Sprouts": 20189.47, "Whole Foods": 23846.84, "Regional Group": 13583.03, "Kroger": 23680.18, "Walmart": 30297.26, "Costco": 14218.89},
-    "2025-01-01": {"UNFI": 8826.22, "KeHE": 11061.55, "DPI Northwest": 3502.24, "DTC": 11263.85, "Sprouts": 19478.48, "Whole Foods": 19187.65, "Regional Group": 15130.71, "Kroger": 27769.83, "Walmart": 26524.77, "Costco": 17449.75},
-    "2025-04-01": {"UNFI": 8075.80, "KeHE": 8913.31, "DPI Northwest": 3857.31, "DTC": 12889.56, "Sprouts": 16901.08, "Whole Foods": 18934.56, "Regional Group": 9780.97, "Kroger": 21531.21, "Walmart": 21935.87, "Costco": 12883.91},
-    "2025-07-01": {"UNFI": 8190.04, "KeHE": 8050.50, "DPI Northwest": 3847.73, "DTC": 12123.76, "Sprouts": 16737.16, "Whole Foods": 21645.01, "Regional Group": 11270.85, "Kroger": 23463.80, "Walmart": 21785.53, "Costco": 14708.27},
-    "2025-10-01": {"UNFI": 12093.89, "KeHE": 8664.94, "DPI Northwest": 4398.03, "DTC": 18808.01, "Sprouts": 18960.81, "Whole Foods": 21947.92, "Regional Group": 13714.33, "Kroger": 25283.86, "Walmart": 29446.72, "Costco": 15161.51},
-    "2026-01-01": {"UNFI": 809.72, "KeHE": 849.62, "DPI Northwest": 268.56, "DTC": 582.63, "Sprouts": 431.30, "Whole Foods": 1306.17, "Regional Group": 519.00, "Kroger": 257.71, "Walmart": 613.63, "Costco": 177.62},
+    "2023-01-01": {"UNFI": 4674.07, "DPI Northwest": 1501.72, "KeHE": 2956.16, "DTC": 10597.70, "Sprouts": 6172.49, "Whole Foods": 6307.32, "Regional Group": 3332.48, "Kroger": 7377.72, "Walmart": 9258.93, "Costco": 6412.62},
+    "2023-04-01": {"UNFI": 8112.15, "DPI Northwest": 3011.84, "KeHE": 5158.29, "DTC": 13201.96, "Sprouts": 15684.71, "Whole Foods": 14912.44, "Regional Group": 9941.11, "Kroger": 14685.91, "Walmart": 18333.29, "Costco": 11136.36},
+    "2023-07-01": {"UNFI": 9813.07, "DPI Northwest": 4455.48, "KeHE": 7108.74, "DTC": 13633.83, "Sprouts": 12910.50, "Whole Foods": 19242.37, "Regional Group": 10338.98, "Kroger": 18167.01, "Walmart": 18233.33, "Costco": 10224.99},
+    "2023-10-01": {"UNFI": 9964.35, "DPI Northwest": 5160.41, "KeHE": 9869.74, "DTC": 18135.62, "Sprouts": 17663.39, "Whole Foods": 19384.73, "Regional Group": 12213.32, "Kroger": 22693.44, "Walmart": 22363.41, "Costco": 15797.80},
+    "2024-01-01": {"UNFI": 12443.87, "DPI Northwest": 3804.12, "KeHE": 7863.94, "DTC": 12478.75, "Sprouts": 16772.88, "Whole Foods": 21105.18, "Regional Group": 11011.83, "Kroger": 22256.97, "Walmart": 22492.70, "Costco": 10927.46},
+    "2024-04-01": {"UNFI": 9163.25, "DPI Northwest": 3767.27, "KeHE": 6855.48, "DTC": 13578.96, "Sprouts": 14257.80, "Whole Foods": 16163.14, "Regional Group": 8692.23, "Kroger": 18637.64, "Walmart": 20362.81, "Costco": 11042.73},
+    "2024-07-01": {"UNFI": 8442.04, "DPI Northwest": 3034.21, "KeHE": 6714.66, "DTC": 12320.15, "Sprouts": 16282.15, "Whole Foods": 19614.66, "Regional Group": 10147.50, "Kroger": 17664.59, "Walmart": 18623.80, "Costco": 13084.00},
+    "2024-10-01": {"UNFI": 6000.61, "DPI Northwest": 7485.41, "KeHE": 7953.98, "DTC": 18890.78, "Sprouts": 17741.45, "Whole Foods": 20981.92, "Regional Group": 12139.96, "Kroger": 19575.09, "Walmart": 24868.54, "Costco": 12398.46},
+    "2025-01-01": {"UNFI": 6231.51, "DPI Northwest": 2949.24, "KeHE": 9176.57, "DTC": 11263.85, "Sprouts": 17245.77, "Whole Foods": 16569.67, "Regional Group": 13659.24, "Kroger": 23267.25, "Walmart": 22123.62, "Costco": 14104.20},
+    "2025-04-01": {"UNFI": 6702.67, "DPI Northwest": 3257.38, "KeHE": 6594.96, "DTC": 12889.56, "Sprouts": 14939.25, "Whole Foods": 16948.83, "Regional Group": 8751.64, "Kroger": 17757.60, "Walmart": 18462.72, "Costco": 11112.00},
+    "2025-07-01": {"UNFI": 6933.29, "DPI Northwest": 2881.68, "KeHE": 6529.48, "DTC": 12123.76, "Sprouts": 14673.58, "Whole Foods": 19200.20, "Regional Group": 10327.58, "Kroger": 19794.62, "Walmart": 17743.01, "Costco": 13042.06},
+    "2025-10-01": {"UNFI": 10484.15, "DPI Northwest": 3847.17, "KeHE": 5963.19, "DTC": 18808.01, "Sprouts": 16991.25, "Whole Foods": 19445.46, "Regional Group": 12286.72, "Kroger": 20503.72, "Walmart": 24808.31, "Costco": 13075.09},
+    "2026-01-01": {"UNFI": 281.76, "DPI Northwest": 165.07, "KeHE": 819.65, "DTC": 582.63, "Sprouts": 297.22, "Whole Foods": 864.01, "Regional Group": 320.77, "Kroger": 110.85, "Walmart": 488.52, "Costco": 133.02},
+}
+
+
+# Quarterly promo spend by retailer: fct_promotions, assigned to the quarter of
+# start_week (promotions run at most 27 days, so a few straddle a quarter end).
+# Retailer replica, 2026-06-30 pull; sums to PROMO_COSTS. Promotions end Oct 2024.
+QUARTERLY_PROMO = {
+    "2023-01-01": {"Walmart": 14690.45, "Sprouts": 13782.15, "Kroger": 2127.59, "Whole Foods": 1547.73, "Costco": 12992.71, "Regional Group": 2158.27},
+    "2023-04-01": {"Walmart": 9707.98, "Kroger": 16775.68, "Costco": 8390.07, "Sprouts": 6821.53, "Regional Group": 1119.01, "Whole Foods": 9570.67},
+    "2023-07-01": {"Kroger": 2763.06, "Costco": 3719.02, "Sprouts": 8385.95, "Whole Foods": 7218.71, "Walmart": 9205.49, "Regional Group": 3551.42},
+    "2023-10-01": {"Whole Foods": 8531.57, "Walmart": 8766.00, "Costco": 17663.15, "Sprouts": 10505.10, "Kroger": 10079.71, "Regional Group": 4439.92},
+    "2024-01-01": {"Regional Group": 9130.42, "Walmart": 2122.64, "Sprouts": 9756.65, "Costco": 8282.88, "Whole Foods": 3565.55},
+    "2024-04-01": {"Walmart": 18530.12, "Whole Foods": 10701.71, "Costco": 12993.86, "Sprouts": 5354.12, "Regional Group": 2034.24, "Kroger": 302.10},
+    "2024-07-01": {"Sprouts": 12103.69, "Regional Group": 7848.57, "Kroger": 5902.68, "Walmart": 12485.27, "Costco": 3534.48, "Whole Foods": 5509.79},
+    "2024-10-01": {"Walmart": 4219.17},
+}
+
+# Quarterly chargeback counts by retailer (fct_chargebacks.month), retailer
+# replica 2026-06-30; sums to CHARGEBACKS. Distributor and DTC chargebacks have
+# no quarterly source offline, so their labour is spread by revenue share.
+QUARTERLY_CHARGEBACKS = {
+    "2023-01-01": {"Walmart": 63, "Sprouts": 22, "Regional Group": 7, "Whole Foods": 16, "Kroger": 36, "Costco": 8},
+    "2023-04-01": {"Walmart": 70, "Costco": 26, "Whole Foods": 30, "Regional Group": 13, "Sprouts": 24, "Kroger": 47},
+    "2023-07-01": {"Walmart": 81, "Costco": 16, "Whole Foods": 24, "Sprouts": 22, "Kroger": 47, "Regional Group": 7},
+    "2023-10-01": {"Walmart": 107, "Costco": 35, "Sprouts": 34, "Kroger": 98, "Regional Group": 15, "Whole Foods": 58},
+    "2024-01-01": {"Walmart": 77, "Costco": 16, "Whole Foods": 20, "Sprouts": 24, "Kroger": 42, "Regional Group": 11},
+    "2024-04-01": {"Walmart": 70, "Costco": 15, "Kroger": 57, "Regional Group": 11, "Whole Foods": 17, "Sprouts": 23},
+    "2024-07-01": {"Walmart": 88, "Costco": 17, "Kroger": 56, "Whole Foods": 32, "Sprouts": 26, "Regional Group": 9},
+    "2024-10-01": {"Walmart": 126, "Costco": 32, "Whole Foods": 63, "Sprouts": 45, "Kroger": 92, "Regional Group": 18},
+    "2025-01-01": {"Walmart": 69, "Costco": 16, "Sprouts": 27, "Kroger": 57, "Regional Group": 8, "Whole Foods": 21},
+    "2025-04-01": {"Costco": 23, "Whole Foods": 33, "Kroger": 40, "Regional Group": 6, "Walmart": 62, "Sprouts": 20},
+    "2025-07-01": {"Walmart": 86, "Costco": 17, "Whole Foods": 24, "Sprouts": 31, "Kroger": 53, "Regional Group": 8},
+    "2025-10-01": {"Walmart": 136, "Costco": 27, "Whole Foods": 53, "Kroger": 79, "Sprouts": 32, "Regional Group": 21},
+    "2026-01-01": {"Walmart": 12, "Costco": 4, "Whole Foods": 1, "Sprouts": 2, "Kroger": 7, "Regional Group": 5},
 }
 
 QUARTER_LABELS = {
@@ -513,8 +552,13 @@ def generate_trends():
             annual_revenue = FISCAL_REVENUE[name] / YEARS
             rev_share = revenue / annual_revenue if annual_revenue > 0 else 0
             dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0})
-            labour_annual = CHARGEBACKS.get(name, 0) * LABOUR_HOURS_PER_CHARGEBACK * OVERHEAD_RATE / YEARS
-            overhead = round(labour_annual * rev_share, 2)
+            if CHANNEL_TYPES[name] == "retailer":
+                chargebacks_q = QUARTERLY_CHARGEBACKS.get(quarter_key, {}).get(name, 0)
+            else:
+                chargebacks_q = (CHARGEBACKS.get(name, 0) / YEARS) * rev_share
+            # Assumed dispute labour (1.5 h x $35 per chargeback)
+            overhead = round(chargebacks_q * LABOUR_HOURS_PER_CHARGEBACK * OVERHEAD_RATE, 2)
+            promo = QUARTERLY_PROMO.get(quarter_key, {}).get(name, 0.0)
             disputes_filed = round((dispute["disputes"] / YEARS) * rev_share)
 
             quarter_data.append({
@@ -522,8 +566,12 @@ def generate_trends():
                 "channel_type": CHANNEL_TYPES[name],
                 "revenue": round(revenue, 2),
                 "cogs": cogs,
+                # deductions = ALL types, fines included; fines is the part of
+                # deductions that is compliance fines. Count fines once.
                 "deductions": round(deductions, 2),
                 "fines": fines,
+                "promo": round(promo, 2),
+                "chargebacks": round(chargebacks_q, 2),
                 "overhead": overhead,
                 "disputes_filed": disputes_filed,
                 "contribution": contribution,
