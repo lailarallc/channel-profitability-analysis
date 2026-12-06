@@ -1,13 +1,24 @@
 ---
 import NarrativeLayout from '../layouts/NarrativeLayout.astro';
 import App from '../components/App';
+import layers from '../data/layers.json';
+
+// Hero range read from the data: layer 4 (contribution after dispute labour)
+// over layer 0 (revenue), per channel.
+const revenue = layers.find((l) => l.id === 0)!.channels;
+const contribution = layers.find((l) => l.id === 4)!.channels;
+const margins = contribution.map(
+  (c) => (c.value / revenue.find((r) => r.channel_name === c.channel_name)!.value) * 100,
+);
+const pct = (v: number) => `${v.toFixed(1)}%`;
+const marginRange = `${pct(Math.min(...margins))} to ${pct(Math.max(...margins))}`;
 ---
 
 <NarrativeLayout title="Channel Profitability Analysis — Cinderhaven">
   <h1>Channel Profitability Analysis</h1>
   <p class="orientation">
     The biggest-revenue channels are not the most profitable. Across ten
-    channels, contribution margin ranges from 44% to 54% of revenue, and
+    channels, contribution margin ranges from {marginRange} of revenue, and
     distribution — the route usually assumed to be cheaper — lands at the
     bottom. This tool traces where each dollar of the brand's ~$25.3M in
     combined invoiced revenue (CY2025) becomes contribution, and where it

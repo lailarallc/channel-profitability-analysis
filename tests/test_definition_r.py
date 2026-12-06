@@ -71,3 +71,11 @@ def test_method_bridge_sums_to_the_canon():
     assert round(sum(r["pts"] for r in bridge[:-1]), 2) == canon_pct
     assert round(sum(r["amount"] for r in bridge[:-1]), 2) == bridge[-1]["amount"]
     assert METHOD["deductions_basis"] == "before recoveries"
+
+
+def test_hero_margin_range_is_read_from_the_data_not_typed():
+    import re
+    hero = (ROOT / "src" / "pages" / "index.astro").read_text(encoding="utf-8")
+    assert "{marginRange}" in hero
+    assert not re.search(r"\d+(\.\d+)?% to \d+(\.\d+)?%", hero), "hero range is hardcoded again"
+
