@@ -8,6 +8,7 @@ prose validation test. Reports any data drift.
 
 Requires: flyctl authenticated and on PATH.
 """
+import ast
 import json
 import re
 import subprocess
@@ -126,13 +127,16 @@ SELECT channel, deduction_type, event_count, total_amount FROM (
 
 
 def fetch_disputes():
-    """Fetch dispute data by channel from retailer deductions with dispute_id."""
+    """Fetch dispute and event counts by channel.
+
+    Recorded dispute_labor_hours are not read: definition R (owner ruling
+    2026-12-05) prices labour as chargebacks x 1.5 h x $35, an assumption.
+    """
     sql = """
-SELECT channel, disputes, events, total_hours FROM (
+SELECT channel, disputes, events FROM (
     SELECT dr.retailer_name AS channel,
            COUNT(DISTINCT fd.dispute_id)::int AS disputes,
-           COUNT(*)::int AS events,
-           ROUND(SUM(fd.dispute_labor_hours)::numeric, 1) AS total_hours
+           COUNT(*)::int AS events
     FROM public_marts.fct_retailer_deductions fd
     JOIN public_marts.dim_retailers dr ON dr.retailer_id = fd.retailer_id
     WHERE fd.dispute_id IS NOT NULL
@@ -140,13 +144,12 @@ SELECT channel, disputes, events, total_hours FROM (
     UNION ALL
     SELECT dd.distributor_name AS channel,
            COUNT(DISTINCT fd.dispute_id)::int AS disputes,
-           COUNT(*)::int AS events,
-           ROUND(SUM(fd.dispute_labor_hours)::numeric, 1) AS total_hours
+           COUNT(*)::int AS events
     FROM public_marts.fct_distributor_deductions fd
     JOIN public_marts.dim_distributors dd ON dd.distributor_id = fd.distributor_id
     WHERE fd.dispute_id IS NOT NULL
     GROUP BY dd.distributor_name
-) combined ORDER BY total_hours DESC;
+) combined ORDER BY disputes DESC;
 """
     rows = parse_table(run_sql(sql))
     result = {}
@@ -155,7 +158,6 @@ SELECT channel, disputes, events, total_hours FROM (
             result[r["channel"]] = {
                 "disputes": int(r["disputes"]),
                 "events": int(r["events"]),
-                "hours": float(r["total_hours"]),
             }
         except (ValueError, KeyError):
             continue
@@ -225,6 +227,68 @@ SELECT q, channel, deductions FROM (
     return quarterly_rev, quarterly_ded
 
 
+def fetch_r_inputs():
+    """Fetch promo spend and chargeback counts, 3-yr and by quarter (definition R).
+
+    Same sources as generate_json.fetch_live_channel_data: fct_promotions,
+    fct_chargebacks, stg_distributor_chargebacks, fct_dtc_chargebacks.
+    """
+    promo_rows = parse_table(run_sql("""
+SELECT retailer AS channel, ROUND(SUM(promo_cost)::numeric, 2) AS promo
+FROM public_marts.fct_promotions GROUP BY retailer;
+"""))
+    cb_rows = parse_table(run_sql("""
+SELECT channel, chargebacks FROM (
+    SELECT retailer AS channel, COUNT(*)::int AS chargebacks
+    FROM public_marts.fct_chargebacks GROUP BY retailer
+    UNION ALL
+    SELECT dd.distributor_name AS channel, COUNT(*)::int AS chargebacks
+    FROM public_staging.stg_distributor_chargebacks sc
+    JOIN public_marts.dim_distributors dd ON dd.distributor_id = sc.distributor_id
+    GROUP BY dd.distributor_name
+    UNION ALL
+    SELECT 'DTC' AS channel, COUNT(*)::int AS chargebacks
+    FROM public_marts.fct_dtc_chargebacks
+) combined;
+"""))
+    qpromo_rows = parse_table(run_sql("""
+SELECT DATE_TRUNC('quarter', start_week)::date AS q, retailer AS channel,
+       ROUND(SUM(promo_cost)::numeric, 2) AS promo
+FROM public_marts.fct_promotions GROUP BY q, retailer ORDER BY q, retailer;
+"""))
+    qcb_rows = parse_table(run_sql("""
+SELECT DATE_TRUNC('quarter', month)::date AS q, retailer AS channel,
+       COUNT(*)::int AS chargebacks
+FROM public_marts.fct_chargebacks GROUP BY q, retailer ORDER BY q, retailer;
+"""))
+    out = {"promo": {}, "chargebacks": {}, "quarterly_promo": {}, "quarterly_chargebacks": {}}
+    for r in promo_rows:
+        out["promo"][r["channel"]] = float(r["promo"])
+    for r in cb_rows:
+        out["chargebacks"][r["channel"]] = int(r["chargebacks"])
+    for r in qpromo_rows:
+        out["quarterly_promo"].setdefault(r["q"], {})[r["channel"]] = float(r["promo"])
+    for r in qcb_rows:
+        out["quarterly_chargebacks"].setdefault(r["q"], {})[r["channel"]] = int(r["chargebacks"])
+    return out
+
+
+def _current_constant(content, name):
+    """Read a dict constant from generate_json.py source without importing it."""
+    m = re.search(rf"^{name} = (\{{.*?\n\}})", content, flags=re.M | re.S)
+    if not m:
+        raise RuntimeError(f"refresh_data: {name} not found in generate_json.py")
+    return ast.literal_eval(m.group(1))
+
+
+def _quarterly_block(name, data, fmt):
+    block = f"{name} = {{\n"
+    for q in sorted(data):
+        inner = ", ".join(f'"{n}": {fmt(v)}' for n, v in data[q].items())
+        block += f'    "{q}": {{{inner}}},\n'
+    return block + "}"
+
+
 def _safe_sub(content, pattern, replacement, label, flags=0):
     """Replace pattern in content, raising if no match found."""
     new_content, count = re.subn(pattern, replacement, content, count=1, flags=flags)
@@ -236,17 +300,29 @@ def _safe_sub(content, pattern, replacement, label, flags=0):
     return new_content
 
 
-def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded):
+def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs):
     """Update the constants in generate_json.py with fresh data.
 
-    Creates a .bak backup before writing. Restores on failure.
+    Writes the definition-R inputs (promo, chargebacks, quarterly promo and
+    chargebacks) and never dispute hours. DTC costs (shipping, platform fees,
+    refunds, chargebacks) are not fetched here; the current DTC rows of
+    DEDUCTIONS and QUARTERLY_DEDUCTIONS are carried forward so a refresh does
+    not drop them. Creates a .bak backup before writing. Restores on failure.
     """
     backup_path = GENERATE_SCRIPT.with_suffix(".py.bak")
-    original_content = GENERATE_SCRIPT.read_text()
-    backup_path.write_text(original_content)
+    original_content = GENERATE_SCRIPT.read_text(encoding="utf-8")
+    backup_path.write_text(original_content, encoding="utf-8")
 
     try:
         content = original_content
+        deductions = dict(deductions)
+        quarterly_ded = {q: dict(v) for q, v in quarterly_ded.items()}
+        current_ded = _current_constant(content, "DEDUCTIONS")
+        if "DTC" not in deductions and "DTC" in current_ded:
+            deductions["DTC"] = current_ded["DTC"]
+        for q, row in _current_constant(content, "QUARTERLY_DEDUCTIONS").items():
+            if "DTC" in row and "DTC" not in quarterly_ded.get(q, {}):
+                quarterly_ded.setdefault(q, {})["DTC"] = row["DTC"]
 
         # Update FISCAL_REVENUE
         new_rev = "FISCAL_REVENUE = {\n"
@@ -263,15 +339,34 @@ def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarter
                 new_ded += f'        "{dtype}": ({amount}, {count}),\n'
             new_ded += "    },\n"
         new_ded += "}"
-        content = _safe_sub(content, r"DEDUCTIONS = \{.*?\n\}", new_ded, "DEDUCTIONS", flags=re.DOTALL)
+        content = _safe_sub(content, r"^DEDUCTIONS = \{.*?\n\}", new_ded, "DEDUCTIONS", flags=re.DOTALL | re.M)
 
         # Update DISPUTE_DATA
         new_disputes = "DISPUTE_DATA = {\n"
         for name, d in disputes.items():
-            new_disputes += f'    "{name}": {{"disputes": {d["disputes"]}, "events": {d["events"]}, "hours": {d["hours"]}}},\n'
-        new_disputes += '    "DTC": {"disputes": 0, "events": 0, "hours": 0},\n'
+            new_disputes += f'    "{name}": {{"disputes": {d["disputes"]}, "events": {d["events"]}}},\n'
+        new_disputes += '    "DTC": {"disputes": 0, "events": 0},\n'
         new_disputes += "}"
-        content = _safe_sub(content, r"DISPUTE_DATA = \{.*?\n\}", new_disputes, "DISPUTE_DATA", flags=re.DOTALL)
+        content = _safe_sub(content, r"^DISPUTE_DATA = \{.*?\n\}", new_disputes, "DISPUTE_DATA", flags=re.DOTALL | re.M)
+
+        # Update PROMO_COSTS and CHARGEBACKS (every channel; 0 where the data has none)
+        new_promo = "PROMO_COSTS = {\n"
+        for name in revenue:
+            new_promo += f'    "{name}": {r_inputs["promo"].get(name, 0.0):.2f},\n'
+        new_promo += "}"
+        content = _safe_sub(content, r"^PROMO_COSTS = \{.*?\n\}", new_promo, "PROMO_COSTS", flags=re.DOTALL | re.M)
+        new_cb = "CHARGEBACKS = {\n"
+        for name in revenue:
+            new_cb += f'    "{name}": {r_inputs["chargebacks"].get(name, 0)},\n'
+        new_cb += "}"
+        content = _safe_sub(content, r"^CHARGEBACKS = \{.*?\n\}", new_cb, "CHARGEBACKS", flags=re.DOTALL | re.M)
+
+        content = _safe_sub(content, r"^QUARTERLY_PROMO = \{.*?\n\}",
+                            _quarterly_block("QUARTERLY_PROMO", r_inputs["quarterly_promo"], lambda v: f"{v:.2f}"),
+                            "QUARTERLY_PROMO", flags=re.DOTALL | re.M)
+        content = _safe_sub(content, r"^QUARTERLY_CHARGEBACKS = \{.*?\n\}",
+                            _quarterly_block("QUARTERLY_CHARGEBACKS", r_inputs["quarterly_chargebacks"], str),
+                            "QUARTERLY_CHARGEBACKS", flags=re.DOTALL | re.M)
 
         # Update QUARTERLY_REVENUE
         new_qrev = "QUARTERLY_REVENUE = {\n"
@@ -280,7 +375,7 @@ def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarter
             inner = ", ".join(f'"{n}": {v:.2f}' for n, v in channels.items())
             new_qrev += f'    "{q}": {{{inner}}},\n'
         new_qrev += "}"
-        content = _safe_sub(content, r"QUARTERLY_REVENUE = \{.*?\n\}", new_qrev, "QUARTERLY_REVENUE", flags=re.DOTALL)
+        content = _safe_sub(content, r"^QUARTERLY_REVENUE = \{.*?\n\}", new_qrev, "QUARTERLY_REVENUE", flags=re.DOTALL | re.M)
 
         # Update QUARTERLY_DEDUCTIONS
         new_qded = "QUARTERLY_DEDUCTIONS = {\n"
@@ -289,13 +384,13 @@ def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarter
             inner = ", ".join(f'"{n}": {v:.2f}' for n, v in channels.items())
             new_qded += f'    "{q}": {{{inner}}},\n'
         new_qded += "}"
-        content = _safe_sub(content, r"QUARTERLY_DEDUCTIONS = \{.*?\n\}", new_qded, "QUARTERLY_DEDUCTIONS", flags=re.DOTALL)
+        content = _safe_sub(content, r"^QUARTERLY_DEDUCTIONS = \{.*?\n\}", new_qded, "QUARTERLY_DEDUCTIONS", flags=re.DOTALL | re.M)
 
-        GENERATE_SCRIPT.write_text(content)
+        GENERATE_SCRIPT.write_text(content, encoding="utf-8")
         backup_path.unlink()
 
     except Exception:
-        GENERATE_SCRIPT.write_text(original_content)
+        GENERATE_SCRIPT.write_text(original_content, encoding="utf-8")
         backup_path.unlink(missing_ok=True)
         raise
 
@@ -353,9 +448,12 @@ def main():
     quarterly_rev, quarterly_ded = fetch_quarterly_data()
     print(f"  {len(quarterly_rev)} quarters of revenue data")
     print(f"  {len(quarterly_ded)} quarters of deduction data")
+    r_inputs = fetch_r_inputs()
+    print(f"  promo ${sum(r_inputs['promo'].values()):,.2f}, "
+          f"{sum(r_inputs['chargebacks'].values())} chargebacks")
 
     print("[5/6] Updating generate_json.py constants...")
-    update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded)
+    update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs)
 
     print("  Running generate_json.py...")
     result = subprocess.run(
