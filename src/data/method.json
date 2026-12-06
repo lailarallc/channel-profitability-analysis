@@ -6,6 +6,9 @@
   "margin_before_labour_pct": 49.57,
   "labour_hours_per_chargeback": 1.5,
   "labour_rate": 35.0,
+  "recorded_dispute_hours_3yr": 12094.78,
+  "assumed_dispute_hours_3yr": 5142.0,
+  "data_copy_date": "2026-06-30",
   "deductions_basis": "before recoveries",
   "canon_pct": 49.01,
   "bridge": [

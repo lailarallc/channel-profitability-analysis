@@ -158,6 +158,16 @@ CHARGEBACKS = {
 # Distributor recoveries and chargeback dollars were not available offline;
 # they fall into the bridge's unseparated residual.
 RETAILER_RECOVERIES_3YR = 158982.75
+
+# Recorded dispute hours, all channels, FY2024-2026: SUM(dispute_labor_hours)
+# over retailer and distributor deductions with a dispute, from the earlier
+# pull embedded in channel-profitability-analysis before definition R
+# (the hours field of DISPUTE_DATA on origin/main, 6,565 disputes, about 1.8 h each). The
+# 2026-06-30 copy holds retailer hours only (9,798.87 h on 5,247 disputes), so
+# the all-channel figure comes from that earlier pull. Owner ruling 2026-12-05:
+# keep the 1.5 h assumption; the note says labour is likely understated.
+RECORDED_DISPUTE_HOURS_3YR = 12094.78
+DATA_COPY_DATE = "2026-06-30"
 RETAILER_CHARGEBACK_DOLLARS_3YR = 446200.06
 
 CHANNEL_IDS = {
@@ -622,6 +632,9 @@ def generate_method(channel_data):
         "margin_before_labour_pct": pts(before_labour),
         "labour_hours_per_chargeback": LABOUR_HOURS_PER_CHARGEBACK,
         "labour_rate": OVERHEAD_RATE,
+        "recorded_dispute_hours_3yr": RECORDED_DISPUTE_HOURS_3YR,
+        "assumed_dispute_hours_3yr": round(sum(CHARGEBACKS.values()) * LABOUR_HOURS_PER_CHARGEBACK, 2),
+        "data_copy_date": DATA_COPY_DATE,
         "deductions_basis": "before recoveries",
         "canon_pct": canon_pct,
         "bridge": bridge,

@@ -79,3 +79,8 @@ def test_hero_margin_range_is_read_from_the_data_not_typed():
     assert "{marginRange}" in hero
     assert not re.search(r"\d+(\.\d+)?% to \d+(\.\d+)?%", hero), "hero range is hardcoded again"
 
+
+def test_method_note_states_recorded_hours_and_data_copy():
+    assert METHOD["recorded_dispute_hours_3yr"] > METHOD["assumed_dispute_hours_3yr"]
+    assert METHOD["assumed_dispute_hours_3yr"] == 5142.0  # 3,428 chargebacks x 1.5 h
+    assert METHOD["data_copy_date"] == "2026-06-30"
