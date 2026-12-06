@@ -7,6 +7,8 @@ export interface Channel {
   total_deductions: number;
   disputes_filed: number;
   total_deduction_events: number;
+  /** Annual chargeback count: the base for the dispute-labour assumption */
+  chargebacks?: number;
 }
 
 export interface TrendChannel {
@@ -165,6 +167,8 @@ export interface CostProfile {
   disputeOverhead: number;
   netContribution: number;
   marginPct: number;
+  /** Margin before the assumed dispute-labour step (after fines) */
+  marginBeforeLabourPct: number;
 }
 
 export interface SegmentSummary extends CostProfile {
@@ -228,6 +232,7 @@ export function computeSegmentSummaries(channels: Channel[], layers: Layer[]): S
       disputeOverhead: afterFines - netContribution,
       netContribution,
       marginPct: revenue > 0 ? (netContribution / revenue) * 100 : 0,
+      marginBeforeLabourPct: revenue > 0 ? (afterFines / revenue) * 100 : 0,
       channelCount: segChannels.length,
     };
   });
@@ -266,6 +271,7 @@ export function computeChannelSummary(channelName: string, layers: Layer[]): Cha
     disputeOverhead: afterFines - netContribution,
     netContribution,
     marginPct: revenue > 0 ? (netContribution / revenue) * 100 : 0,
+    marginBeforeLabourPct: revenue > 0 ? (afterFines / revenue) * 100 : 0,
     deductionBreakdown: (l2?.breakdown ?? []).filter(b => b.amount > 0),
     fineBreakdown: (l3?.breakdown ?? []).filter(b => b.amount > 0),
     overheadBreakdown: (l4?.breakdown ?? []).filter(b => b.amount > 0),
@@ -278,7 +284,7 @@ export function buildWaterfallSteps(profile: CostProfile): WaterfallStep[] {
     { label: 'COGS', value: profile.cogs, type: 'subtract', runningTotal: profile.grossMargin },
     { label: 'Deductions', value: profile.tradeDeductions, type: 'subtract', runningTotal: profile.afterDeductions },
     { label: 'Fines', value: profile.complianceFines, type: 'subtract', runningTotal: profile.afterFines },
-    { label: 'Overhead', value: profile.disputeOverhead, type: 'subtract', runningTotal: profile.netContribution },
+    { label: 'Labour*', value: profile.disputeOverhead, type: 'subtract', runningTotal: profile.netContribution },
     { label: 'Net', value: profile.netContribution, type: 'total', runningTotal: profile.netContribution },
   ];
   return all.filter(s => s.type !== 'subtract' || s.value > 0.01);

@@ -1,0 +1,43 @@
+{
+  "revenue": 25544477.16,
+  "contribution": 12603182.07,
+  "margin_pct": 49.34,
+  "labour": 59990.0,
+  "margin_before_labour_pct": 49.57,
+  "labour_hours_per_chargeback": 1.5,
+  "labour_rate": 35.0,
+  "deductions_basis": "before recoveries",
+  "canon_pct": 49.01,
+  "bridge": [
+    {
+      "label": "This tool: total contribution (definition R)",
+      "amount": 12603182.07,
+      "pts": 49.34
+    },
+    {
+      "label": "Add back dispute labour (an assumption here; the canon counts no labour)",
+      "amount": 59990.0,
+      "pts": 0.23
+    },
+    {
+      "label": "Add retailer dispute recoveries (the canon nets recoveries; R uses deductions before recoveries)",
+      "amount": 52994.25,
+      "pts": 0.21
+    },
+    {
+      "label": "Subtract retailer chargeback dollars (the canon subtracts them; R charges only the labour on them)",
+      "amount": -148733.35,
+      "pts": -0.58
+    },
+    {
+      "label": "Not separated: distributor recoveries and chargebacks, COGS basis, rounding of the canon figure",
+      "amount": -48084.71,
+      "pts": -0.19
+    },
+    {
+      "label": "Canon: contribution_commercial_pct",
+      "amount": 12519348.26,
+      "pts": 49.01
+    }
+  ]
+}

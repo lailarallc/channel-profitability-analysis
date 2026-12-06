@@ -151,6 +151,7 @@ export default function ChannelView({ channelName, layers, trends, periodLabel, 
         <div>
           <span style={{ fontSize: '12px', color: CHART_COLORS.axisText, textTransform: 'uppercase' as const, letterSpacing: '0.5px' }}>Margin</span>
           <div style={{ fontSize: '22px', fontWeight: 700, color: WATERFALL_COLORS.net, fontFamily: FONTS.serif }}>{summary.marginPct.toFixed(1)}%</div>
+          <div style={{ fontSize: '12px', color: CHART_COLORS.axisText }}>{summary.marginBeforeLabourPct.toFixed(1)}% before assumed dispute labour</div>
         </div>
       </div>
 
@@ -188,7 +189,7 @@ export default function ChannelView({ channelName, layers, trends, periodLabel, 
         />
         {summary.overheadBreakdown.length > 0 && (
           <BreakdownSection
-            title="Dispute Overhead"
+            title="Dispute Labour (assumption)"
             items={summary.overheadBreakdown}
             color={WATERFALL_COLORS.cost}
           />

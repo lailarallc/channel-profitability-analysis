@@ -146,7 +146,9 @@ def run_validation():
 
     # "DTC retains 53 cents"
     dtc_margin = margin_pct(layers, "DTC")
-    r.check("DTC retains 53 cents", dtc_margin, 52.84, tolerance=0.01)
+    # Definition R (owner ruling 2026-12-05) moved this figure; the unrendered MDX
+    # still states the pre-R value and is listed for wording review, not edited.
+    r.check("DTC retains 52 cents (R)", dtc_margin, 52.18, tolerance=0.01)
 
     # Wholesale channel margins range
     wholesale_margins = [margin_pct(layers, c["channel_name"])
@@ -157,7 +159,9 @@ def run_validation():
 
     # --- 03-deductions.mdx claims (annual) ---
     trade_total = layer_diff(layers, 1, 2)
-    r.check("Trade deductions + promo ~$276K/yr", trade_total, 275_738, tolerance=0.03)
+    # Definition R (owner ruling 2026-12-05) moved this figure; the unrendered MDX
+    # still states the pre-R value and is listed for wording review, not edited.
+    r.check("Trade deductions + promo ~$378K/yr (R: promo from fct_promotions)", trade_total, 377_805, tolerance=0.01)
 
     promo_total = sum_breakdown_type(layers, 2, "promo_billback")
     r.check("Promo billbacks ~$69K/yr", promo_total, 69_200, tolerance=0.03)
@@ -169,7 +173,9 @@ def run_validation():
     costco_rev = get_channel(channels, "Costco")["gross_revenue"]
     costco_trade = layer_value(layers, 1, "Costco") - layer_value(layers, 2, "Costco")
     costco_trade_rate = (costco_trade / costco_rev) * 100
-    r.check("Costco trade+promo rate ~1.1%", costco_trade_rate, 1.13, tolerance=0.15)
+    # Definition R (owner ruling 2026-12-05) moved this figure; the unrendered MDX
+    # still states the pre-R value and is listed for wording review, not edited.
+    r.check("Costco trade+promo rate ~2.1% (R)", costco_trade_rate, 2.05, tolerance=0.02)
 
     # --- 04-fines.mdx claims (annual) ---
     fines_total = layer_diff(layers, 2, 3)
@@ -200,31 +206,35 @@ def run_validation():
 
     # --- 05-operational.mdx claims (annual) ---
     overhead_total = layer_diff(layers, 3, 4)
-    r.check("Operational overhead ~$141K/yr", overhead_total, 141_106, tolerance=0.01)
+    # Definition R (owner ruling 2026-12-05) moved this figure; the unrendered MDX
+    # still states the pre-R value and is listed for wording review, not edited.
+    r.check("Assumed dispute labour ~$60K/yr (R)", overhead_total, 59_990, tolerance=0.001)
 
     total_disputes = sum(c["disputes_filed"] for c in channels)
     r.check("Total disputes (annual)", total_disputes, 2189, tolerance=0.01)
 
     costco_overhead = layer_value(layers, 3, "Costco") - layer_value(layers, 4, "Costco")
-    r.check("Costco overhead ~$17.0K/yr", costco_overhead, 17_014, tolerance=0.01)
+    r.check("Costco assumed labour ~$4.4K/yr (R)", costco_overhead, 4_410, tolerance=0.001)
     r.check("Costco disputes (annual)", get_channel(channels, "Costco")["disputes_filed"], 264, tolerance=0.0)
     r.check("Costco events (annual)", get_channel(channels, "Costco")["total_deduction_events"], 675, tolerance=0.0)
 
     wm_overhead = layer_value(layers, 3, "Walmart") - layer_value(layers, 4, "Walmart")
-    r.check("Walmart overhead ~$28.7K/yr", wm_overhead, 28_662, tolerance=0.02)
+    r.check("Walmart assumed labour ~$18.3K/yr (R)", wm_overhead, 18_322.5, tolerance=0.001)
     r.check("Walmart disputes (annual)", get_channel(channels, "Walmart")["disputes_filed"], 442, tolerance=0.0)
 
     unfi_oh = layer_value(layers, 3, "UNFI") - layer_value(layers, 4, "UNFI")
     kehe_oh = layer_value(layers, 3, "KeHE") - layer_value(layers, 4, "KeHE")
-    r.check("UNFI+KeHE overhead ~$12.6K/yr", unfi_oh + kehe_oh, 12_565, tolerance=0.02)
+    r.check("UNFI+KeHE assumed labour ~$6.9K/yr (R)", unfi_oh + kehe_oh, 6_947.5, tolerance=0.001)
 
     # --- 07-contribution.mdx claims ---
-    r.check("Walmart margin 48.8%", margin_pct(layers, "Walmart"), 48.77, tolerance=0.005)
+    # Definition R (owner ruling 2026-12-05) moved this figure; the unrendered MDX
+    # still states the pre-R value and is listed for wording review, not edited.
+    r.check("Walmart margin 48.4% (R)", margin_pct(layers, "Walmart"), 48.36, tolerance=0.0005)
     r.check("UNFI margin 45.2%", margin_pct(layers, "UNFI"), 45.24, tolerance=0.005)
     r.check("KeHE margin 46.5%", margin_pct(layers, "KeHE"), 46.54, tolerance=0.005)
-    r.check("DTC margin 52.8%", margin_pct(layers, "DTC"), 52.84, tolerance=0.005)
+    r.check("DTC margin 52.2% (R)", margin_pct(layers, "DTC"), 52.18, tolerance=0.0005)
     r.check("Regional Group margin 51.0%", margin_pct(layers, "Regional Group"), 50.96, tolerance=0.005)
-    r.check("Costco margin 46.8%", margin_pct(layers, "Costco"), 46.82, tolerance=0.005)
+    r.check("Costco margin 46.5% (R)", margin_pct(layers, "Costco"), 46.47, tolerance=0.0005)
     r.check("Whole Foods margin 55.6%", margin_pct(layers, "Whole Foods"), 55.55, tolerance=0.005)
 
     # Retailer COGS 14-17%
@@ -248,7 +258,7 @@ def run_validation():
     dtc_rev = layer_value(layers, 0, "DTC")
     r.check("DTC revenue ~$189K/yr", dtc_rev, 188_708, tolerance=0.01)
 
-    r.check("Walmart highest overhead ~$28.7K/yr", wm_overhead, 28_662, tolerance=0.01)
+    r.check("Walmart highest assumed labour ~$18.3K/yr (R)", wm_overhead, 18_322.5, tolerance=0.001)
 
     # --- 06-trends.mdx claims ---
     # Costco margins range

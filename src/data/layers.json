@@ -201,7 +201,7 @@
       {
         "channel_name": "UNFI",
         "channel_type": "distributor",
-        "value": 1475172.43,
+        "value": 1475616.43,
         "previous_value": 1495387.59,
         "breakdown": [
           {
@@ -221,17 +221,13 @@
             "type": "short_ship",
             "amount": 1358.0,
             "count": 57
-          },
-          {
-            "label": "Promotional Costs",
-            "amount": 444.0
           }
         ]
       },
       {
         "channel_name": "DPI Northwest",
         "channel_type": "distributor",
-        "value": 812941.17,
+        "value": 813207.17,
         "previous_value": 822797.26,
         "breakdown": [
           {
@@ -251,17 +247,13 @@
             "type": "short_ship",
             "amount": 742.82,
             "count": 30
-          },
-          {
-            "label": "Promotional Costs",
-            "amount": 266.0
           }
         ]
       },
       {
         "channel_name": "KeHE",
         "channel_type": "distributor",
-        "value": 1391261.25,
+        "value": 1391527.25,
         "previous_value": 1408541.26,
         "breakdown": [
           {
@@ -281,10 +273,6 @@
             "type": "short_ship",
             "amount": 1105.32,
             "count": 47
-          },
-          {
-            "label": "Promotional Costs",
-            "amount": 266.0
           }
         ]
       },
@@ -311,7 +299,7 @@
       {
         "channel_name": "Sprouts",
         "channel_type": "retailer",
-        "value": 1516390.2,
+        "value": 1494691.8,
         "previous_value": 1545398.24,
         "breakdown": [
           {
@@ -340,14 +328,14 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 538.0
+            "amount": 22236.4
           }
         ]
       },
       {
         "channel_name": "Whole Foods",
         "channel_type": "retailer",
-        "value": 1879538.08,
+        "value": 1865129.5,
         "previous_value": 1913050.23,
         "breakdown": [
           {
@@ -376,14 +364,14 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 1140.0
+            "amount": 15548.58
           }
         ]
       },
       {
         "channel_name": "Regional Group",
         "channel_type": "retailer",
-        "value": 1067594.04,
+        "value": 1058038.09,
         "previous_value": 1087614.02,
         "breakdown": [
           {
@@ -412,14 +400,14 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 538.0
+            "amount": 10093.95
           }
         ]
       },
       {
         "channel_name": "Kroger",
         "channel_type": "retailer",
-        "value": 1852251.31,
+        "value": 1840139.04,
         "previous_value": 1887351.04,
         "breakdown": [
           {
@@ -448,14 +436,14 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 538.0
+            "amount": 12650.27
           }
         ]
       },
       {
         "channel_name": "Walmart",
         "channel_type": "retailer",
-        "value": 1826046.47,
+        "value": 1801083.76,
         "previous_value": 1863732.21,
         "breakdown": [
           {
@@ -484,14 +472,14 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 1613.0
+            "amount": 26575.71
           }
         ]
       },
       {
         "channel_name": "Costco",
         "channel_type": "retailer",
-        "value": 1073252.55,
+        "value": 1052947.16,
         "previous_value": 1098164.07,
         "breakdown": [
           {
@@ -520,7 +508,7 @@
           },
           {
             "label": "Promotional Costs",
-            "amount": 2220.0
+            "amount": 22525.39
           }
         ]
       }
@@ -534,8 +522,8 @@
       {
         "channel_name": "UNFI",
         "channel_type": "distributor",
-        "value": 1461861.32,
-        "previous_value": 1475172.43,
+        "value": 1462305.32,
+        "previous_value": 1475616.43,
         "breakdown": [
           {
             "label": "Damaged Goods",
@@ -554,8 +542,8 @@
       {
         "channel_name": "DPI Northwest",
         "channel_type": "distributor",
-        "value": 807424.25,
-        "previous_value": 812941.17,
+        "value": 807690.25,
+        "previous_value": 813207.17,
         "breakdown": [
           {
             "label": "Damaged Goods",
@@ -574,8 +562,8 @@
       {
         "channel_name": "KeHE",
         "channel_type": "distributor",
-        "value": 1380420.32,
-        "previous_value": 1391261.25,
+        "value": 1380686.32,
+        "previous_value": 1391527.25,
         "breakdown": [
           {
             "label": "Damaged Goods",
@@ -614,8 +602,8 @@
       {
         "channel_name": "Sprouts",
         "channel_type": "retailer",
-        "value": 1484316.09,
-        "previous_value": 1516390.2,
+        "value": 1462617.69,
+        "previous_value": 1494691.8,
         "breakdown": [
           {
             "label": "Label Fines",
@@ -652,8 +640,8 @@
       {
         "channel_name": "Whole Foods",
         "channel_type": "retailer",
-        "value": 1841663.58,
-        "previous_value": 1879538.08,
+        "value": 1827255.0,
+        "previous_value": 1865129.5,
         "breakdown": [
           {
             "label": "Damaged Goods",
@@ -690,8 +678,8 @@
       {
         "channel_name": "Regional Group",
         "channel_type": "retailer",
-        "value": 1046021.57,
-        "previous_value": 1067594.04,
+        "value": 1036465.62,
+        "previous_value": 1058038.09,
         "breakdown": [
           {
             "label": "Spoilage",
@@ -722,8 +710,8 @@
       {
         "channel_name": "Kroger",
         "channel_type": "retailer",
-        "value": 1812648.9,
-        "previous_value": 1852251.31,
+        "value": 1800536.63,
+        "previous_value": 1840139.04,
         "breakdown": [
           {
             "label": "Label Fines",
@@ -760,8 +748,8 @@
       {
         "channel_name": "Walmart",
         "channel_type": "retailer",
-        "value": 1782731.55,
-        "previous_value": 1826046.47,
+        "value": 1757768.84,
+        "previous_value": 1801083.76,
         "breakdown": [
           {
             "label": "Spoilage",
@@ -798,8 +786,8 @@
       {
         "channel_name": "Costco",
         "channel_type": "retailer",
-        "value": 1048447.14,
-        "previous_value": 1073252.55,
+        "value": 1028141.75,
+        "previous_value": 1052947.16,
         "breakdown": [
           {
             "label": "Pallet Fines",
@@ -837,115 +825,120 @@
       {
         "channel_name": "UNFI",
         "channel_type": "distributor",
-        "value": 1454665.32,
-        "previous_value": 1461861.32,
+        "value": 1458175.32,
+        "previous_value": 1462305.32,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 7196.0
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 4130.0
           }
         ]
       },
       {
         "channel_name": "DPI Northwest",
         "channel_type": "distributor",
-        "value": 803570.75,
-        "previous_value": 807424.25,
+        "value": 806167.75,
+        "previous_value": 807690.25,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 3853.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 1522.5
           }
         ]
       },
       {
         "channel_name": "KeHE",
         "channel_type": "distributor",
-        "value": 1375051.32,
-        "previous_value": 1380420.32,
+        "value": 1377868.82,
+        "previous_value": 1380686.32,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 5369.0
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 2817.5
           }
         ]
       },
       {
         "channel_name": "DTC",
         "channel_type": "DTC",
-        "value": 99704.65,
+        "value": 98462.15,
         "previous_value": 99704.65,
-        "breakdown": []
+        "breakdown": [
+          {
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 1242.5
+          }
+        ]
       },
       {
         "channel_name": "Sprouts",
         "channel_type": "retailer",
-        "value": 1465388.09,
-        "previous_value": 1484316.09,
+        "value": 1456807.69,
+        "previous_value": 1462617.69,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 18928.0
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 5810.0
           }
         ]
       },
       {
         "channel_name": "Whole Foods",
         "channel_type": "retailer",
-        "value": 1820779.08,
-        "previous_value": 1841663.58,
+        "value": 1820395.0,
+        "previous_value": 1827255.0,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 20884.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 6860.0
           }
         ]
       },
       {
         "channel_name": "Regional Group",
         "channel_type": "retailer",
-        "value": 1032928.07,
-        "previous_value": 1046021.57,
+        "value": 1034033.12,
+        "previous_value": 1036465.62,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 13093.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 2432.5
           }
         ]
       },
       {
         "channel_name": "Kroger",
         "channel_type": "retailer",
-        "value": 1786542.4,
-        "previous_value": 1812648.9,
+        "value": 1788094.13,
+        "previous_value": 1800536.63,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 26106.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 12442.5
           }
         ]
       },
       {
         "channel_name": "Walmart",
         "channel_type": "retailer",
-        "value": 1754070.05,
-        "previous_value": 1782731.55,
+        "value": 1739446.34,
+        "previous_value": 1757768.84,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 28661.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 18322.5
           }
         ]
       },
       {
         "channel_name": "Costco",
         "channel_type": "retailer",
-        "value": 1031433.64,
-        "previous_value": 1048447.14,
+        "value": 1023731.75,
+        "previous_value": 1028141.75,
         "breakdown": [
           {
-            "label": "Operational Overhead",
-            "amount": 17013.5
+            "label": "Dispute labour (assumption: 1.5 h x $35 per chargeback)",
+            "amount": 4410.0
           }
         ]
       }

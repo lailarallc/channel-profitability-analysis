@@ -14,7 +14,7 @@ interface ActionCardsProps {
   distributorMarginPct: number;
   totalOverhead: number;
   walmartOverhead: number;
-  walmartDisputes: number;
+  walmartChargebacks: number;
   costcoMarginPct: number;
   costcoDeductionRate: number;
 }
@@ -26,7 +26,7 @@ export default function ActionCards({
   distributorMarginPct,
   totalOverhead,
   walmartOverhead,
-  walmartDisputes,
+  walmartChargebacks,
   costcoMarginPct,
   costcoDeductionRate,
 }: ActionCardsProps) {
@@ -44,8 +44,8 @@ export default function ActionCards({
       priority: 2,
       title: 'Restructure dispute triage',
       metric: formatCompact(totalOverhead),
-      metricLabel: 'annual dispute overhead',
-      body: `${channelLabel('Walmart')} alone accounts for ${formatCompact(walmartOverhead)} on ~${walmartDisputes.toLocaleString()} disputes/yr. Automate low-value claims, raise the filing threshold, or eliminate disputes where recovery is negligible.`,
+      metricLabel: 'assumed annual dispute labour',
+      body: `${channelLabel('Walmart')} alone accounts for ${formatCompact(walmartOverhead)} on ~${walmartChargebacks.toLocaleString()} chargebacks/yr, at an assumed 1.5 hours and $35 per chargeback. Automate low-value claims, raise the filing threshold, or eliminate disputes where recovery is negligible.`,
     },
     {
       priority: 3,

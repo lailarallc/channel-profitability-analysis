@@ -8,6 +8,8 @@ export interface MarginRow {
   revenue: number;
   contribution: number;
   margin_pct: number;
+  /** Margin before the assumed dispute-labour step */
+  margin_before_labour_pct: number;
   erosion: number;
 }
 
@@ -17,7 +19,7 @@ interface MarginTableProps {
   periodLabel?: string;
 }
 
-type SortKey = 'channel_name' | 'revenue' | 'contribution' | 'margin_pct' | 'erosion';
+type SortKey = 'channel_name' | 'revenue' | 'contribution' | 'margin_before_labour_pct' | 'margin_pct' | 'erosion';
 
 const SEGMENT_DOT: Record<string, string> = {
   retailer: SEGMENT_COLORS.retailer,
@@ -29,7 +31,8 @@ const COLUMNS: { key: SortKey; label: string; align: 'left' | 'right' }[] = [
   { key: 'channel_name', label: 'Channel', align: 'left' },
   { key: 'revenue', label: 'Revenue', align: 'right' },
   { key: 'contribution', label: 'Net Contribution', align: 'right' },
-  { key: 'margin_pct', label: 'Margin', align: 'right' },
+  { key: 'margin_before_labour_pct', label: 'Margin before labour', align: 'right' },
+  { key: 'margin_pct', label: 'Margin after labour*', align: 'right' },
   { key: 'erosion', label: 'Erosion', align: 'right' },
 ];
 
@@ -117,6 +120,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   </td>
                   <td style={{ padding: '8px 12px' }} />
                   <td style={{ padding: '8px 12px' }} />
+                  <td style={{ padding: '8px 12px' }} />
                   <td style={{
                     padding: '8px 12px',
                     textAlign: 'right',
@@ -154,6 +158,9 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   {formatCompact(m.contribution)}
                 </td>
                 <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                  {m.margin_before_labour_pct.toFixed(1)}%
+                </td>
+                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {m.margin_pct.toFixed(1)}%
                 </td>
                 <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
@@ -177,6 +184,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
               </td>
               <td style={{ padding: '8px 12px' }} />
               <td style={{ padding: '8px 12px' }} />
+              <td style={{ padding: '8px 12px' }} />
               <td style={{
                 padding: '8px 12px',
                 textAlign: 'right',
@@ -196,7 +204,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
           fontFamily: FONTS.sans, fontSize: '11px', fontStyle: 'italic',
           color: CHART_COLORS.axisText, marginTop: '4px',
         }}>
-          {periodLabel} · Click column headers to sort
+          {periodLabel} · *Dispute labour is an assumption: 1.5 hours at $35 per chargeback, applied to every chargeback whether disputed or not · Click column headers to sort
         </p>
       )}
     </div>

@@ -101,26 +101,64 @@ DEDUCTIONS = {
 }
 
 DISPUTE_DATA = {
-    "Walmart": {"disputes": 1326, "events": 3487, "hours": 2456.55},
-    "Kroger": {"disputes": 1213, "events": 3083, "hours": 2237.68},
-    "Whole Foods": {"disputes": 984, "events": 2484, "hours": 1790.17},
-    "Sprouts": {"disputes": 891, "events": 2299, "hours": 1622.52},
-    "Costco": {"disputes": 791, "events": 2025, "hours": 1458.16},
-    "Regional Group": {"disputes": 596, "events": 1569, "hours": 1122.40},
-    "UNFI": {"disputes": 333, "events": 832, "hours": 616.75},
-    "KeHE": {"disputes": 251, "events": 696, "hours": 460.21},
-    "DPI Northwest": {"disputes": 180, "events": 442, "hours": 330.34},
-    "DTC": {"disputes": 0, "events": 0, "hours": 0},
+    "Walmart": {"disputes": 1326, "events": 3487},
+    "Kroger": {"disputes": 1213, "events": 3083},
+    "Whole Foods": {"disputes": 984, "events": 2484},
+    "Sprouts": {"disputes": 891, "events": 2299},
+    "Costco": {"disputes": 791, "events": 2025},
+    "Regional Group": {"disputes": 596, "events": 1569},
+    "UNFI": {"disputes": 333, "events": 832},
+    "KeHE": {"disputes": 251, "events": 696},
+    "DPI Northwest": {"disputes": 180, "events": 442},
+    "DTC": {"disputes": 0, "events": 0},
 }
 
-OVERHEAD_RATE = 35.00  # $/hr fully loaded
 YEARS = 3  # FY2024–FY2026; snapshot constants are 3yr cumulative, JSON emits annual averages
-PROMO_COSTS_ANNUAL = {
-    "UNFI": 444.00, "DPI Northwest": 266.00, "KeHE": 266.00,
-    "DTC": 0,
-    "Sprouts": 538.00, "Whole Foods": 1140.00, "Regional Group": 538.00,
-    "Kroger": 538.00, "Walmart": 1613.00, "Costco": 2220.00,
+
+# Contribution definition R (owner ruling 2026-12-05), shared with
+# where-the-money-comes-from:
+#   revenue - COGS - all deductions (gross, BEFORE dispute recoveries)
+#   - promo (fct_promotions) - DTC shipping, platform fees, refunds, chargebacks
+#   - dispute labour.
+# Dispute labour is an ASSUMPTION, not a ledger cost: 1.5 hours at $35 charged
+# on every chargeback, whether or not it was disputed.
+LABOUR_HOURS_PER_CHARGEBACK = 1.5
+OVERHEAD_RATE = 35.00  # $/hr fully loaded
+LABOUR_LABEL = "Dispute labour (assumption: 1.5 h x $35 per chargeback)"
+
+# Promo spend, 3-yr total per retailer: SUM(promo_cost) FROM
+# public_marts.fct_promotions GROUP BY retailer (extraction 2026-06-30, the
+# same pull as where-the-money-comes-from's snapshot). Sums to the canon's
+# trade.promotional_spend.trailing_36m ($328,890.88); a test pins this.
+# Distributors and DTC carry no promotions in the data model.
+PROMO_COSTS = {
+    "UNFI": 0.00, "DPI Northwest": 0.00, "KeHE": 0.00,
+    "DTC": 0.00,
+    "Sprouts": 66709.19, "Whole Foods": 46645.73, "Regional Group": 30281.85,
+    "Kroger": 37950.82, "Walmart": 79727.12, "Costco": 67576.17,
 }
+
+# Chargeback counts, 3-yr total: public_marts.fct_chargebacks (retailers),
+# public_staging.stg_distributor_chargebacks (distributors),
+# public_marts.fct_dtc_chargebacks (DTC). Extraction 2026-06-30, the same pull
+# as where-the-money-comes-from's snapshot. Dispute labour = count x 1.5 h x $35.
+CHARGEBACKS = {
+    "Walmart": 1047, "Kroger": 711, "Whole Foods": 392, "Sprouts": 332,
+    "Costco": 252, "Regional Group": 139,
+    "UNFI": 236, "KeHE": 161, "DPI Northwest": 87,
+    "DTC": 71,
+}
+
+# Canon bridge inputs (3-yr totals). The canon's contribution_commercial_pct
+# (public_marts.mart_channel_contribution) nets dispute recoveries and
+# subtracts chargeback dollars; R does neither. Retailer figures read from the
+# retailer replica (retailer-deduction-recovery/data/cinderhaven_deductions.db,
+# 2026-06-30 pull; its deduction, promo and chargeback-count totals match this
+# file to the cent): SUM(disputes.recovered_amount), SUM(chargebacks.amount).
+# Distributor recoveries and chargeback dollars were not available offline;
+# they fall into the bridge's unseparated residual.
+RETAILER_RECOVERIES_3YR = 158982.75
+RETAILER_CHARGEBACK_DOLLARS_3YR = 446200.06
 
 CHANNEL_IDS = {
     "UNFI": "unfi", "DPI Northwest": "dpi_northwest", "KeHE": "kehe",
@@ -223,7 +261,7 @@ def _pg_connect():
 
 
 def fetch_live_channel_data():
-    """Fetch per-channel revenue from fact tables (retailer + distributor + DTC)."""
+    """Fetch per-channel revenue, promo spend and chargeback counts from Postgres."""
     conn = _pg_connect()
     if conn is None:
         return None, None
@@ -251,8 +289,30 @@ def fetch_live_channel_data():
                 ) combined ORDER BY revenue DESC
             """)
             rows = cur.fetchall()
-        revenue = {r["retailer"]: round(r["revenue"], 2) for r in rows}
-        return revenue, None
+            revenue = {r["retailer"]: round(r["revenue"], 2) for r in rows}
+            # Promo spend: fct_promotions (retailers only), 3-yr total
+            cur.execute("""
+                SELECT retailer, SUM(promo_cost)::float AS promo
+                FROM public_marts.fct_promotions GROUP BY retailer
+            """)
+            promo = {r["retailer"]: round(r["promo"], 2) for r in cur.fetchall()}
+            # Chargeback counts, the base for the dispute-labour assumption
+            cur.execute("""
+                SELECT channel, chargebacks FROM (
+                    SELECT retailer AS channel, COUNT(*)::int AS chargebacks
+                    FROM public_marts.fct_chargebacks GROUP BY retailer
+                    UNION ALL
+                    SELECT dd.distributor_name AS channel, COUNT(*)::int AS chargebacks
+                    FROM public_staging.stg_distributor_chargebacks sc
+                    JOIN public_marts.dim_distributors dd ON dd.distributor_id = sc.distributor_id
+                    GROUP BY dd.distributor_name
+                    UNION ALL
+                    SELECT 'DTC' AS channel, COUNT(*)::int AS chargebacks
+                    FROM public_marts.fct_dtc_chargebacks
+                ) combined
+            """)
+            chargebacks = {r["channel"]: int(r["chargebacks"]) for r in cur.fetchall()}
+        return revenue, {"promo": promo, "chargebacks": chargebacks}
     except Exception:
         return None, None
     finally:
@@ -278,12 +338,13 @@ def compute_channel_data():
             logistics_fines = round(deductions.get("late_delivery", (0, 0))[0] / YEARS, 2)
         total_deductions = round(trade_ded + quality_fines + logistics_fines, 2)
 
-        promo = PROMO_COSTS_ANNUAL.get(name, 0)
-        dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0, "hours": 0})
+        promo = round(PROMO_COSTS.get(name, 0) / YEARS, 2)
+        dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0})
         disputes_annual = round(dispute["disputes"] / YEARS)
         events_annual = round(dispute["events"] / YEARS)
-        hours_annual = round(dispute["hours"] / YEARS, 1)
-        overhead = round(hours_annual * OVERHEAD_RATE, 2)
+        chargebacks_3yr = CHARGEBACKS.get(name, 0)
+        # Assumed dispute labour (see LABOUR_HOURS_PER_CHARGEBACK note above)
+        overhead = round(chargebacks_3yr * LABOUR_HOURS_PER_CHARGEBACK * OVERHEAD_RATE / YEARS, 2)
 
         layer_1 = gross_margin
         layer_2 = round(layer_1 - trade_ded - promo, 2)
@@ -305,6 +366,7 @@ def compute_channel_data():
             "operational_overhead": overhead,
             "disputes_filed": disputes_annual,
             "total_deduction_events": events_annual,
+            "chargebacks": round(chargebacks_3yr / YEARS),
             "layer_1": layer_1,
             "layer_2": layer_2,
             "layer_3": layer_3,
@@ -324,6 +386,7 @@ def generate_channels(channel_data):
             "total_deductions": ch["total_deductions"],
             "disputes_filed": ch["disputes_filed"],
             "total_deduction_events": ch["total_deduction_events"],
+            "chargebacks": ch["chargebacks"],
         }
         for ch in channel_data
     ]
@@ -409,7 +472,7 @@ def generate_layers(channel_data):
         "channels": [
             {"channel_name": ch["channel_name"], "channel_type": ch["channel_type"],
              "value": ch["layer_4"], "previous_value": ch["layer_3"],
-             "breakdown": [{"label": "Operational Overhead", "amount": ch["operational_overhead"]}]
+             "breakdown": [{"label": LABOUR_LABEL, "amount": ch["operational_overhead"]}]
              if ch["operational_overhead"] > 0 else []}
             for ch in channel_data
         ]
@@ -449,8 +512,9 @@ def generate_trends():
 
             annual_revenue = FISCAL_REVENUE[name] / YEARS
             rev_share = revenue / annual_revenue if annual_revenue > 0 else 0
-            dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0, "hours": 0})
-            overhead = round((dispute["hours"] / YEARS) * OVERHEAD_RATE * rev_share, 2)
+            dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0})
+            labour_annual = CHARGEBACKS.get(name, 0) * LABOUR_HOURS_PER_CHARGEBACK * OVERHEAD_RATE / YEARS
+            overhead = round(labour_annual * rev_share, 2)
             disputes_filed = round((dispute["disputes"] / YEARS) * rev_share)
 
             quarter_data.append({
@@ -471,18 +535,67 @@ def generate_trends():
     return trends
 
 
+def generate_method(channel_data):
+    """Totals for the method note: margin before/after the labour assumption,
+    and a bridge from this tool's total contribution to the canon's
+    margin.contribution_commercial_pct. Annual averages, like the rest of the
+    tool. Every line is computed here; the note renders them, it states none."""
+    canon_path = Path(__file__).parent.parent / "reference" / "canonical_values.json"
+    canon = json.loads(canon_path.read_text(encoding="utf-8"))
+    canon_pct = canon["margin"]["contribution_commercial_pct"]["all_time"]
+
+    revenue = round(sum(ch["gross_revenue"] for ch in channel_data), 2)
+    contribution = round(sum(ch["layer_4"] for ch in channel_data), 2)
+    labour = round(sum(ch["operational_overhead"] for ch in channel_data), 2)
+    before_labour = round(contribution + labour, 2)
+    recoveries = round(RETAILER_RECOVERIES_3YR / YEARS, 2)
+    chargeback_dollars = round(RETAILER_CHARGEBACK_DOLLARS_3YR / YEARS, 2)
+    canon_dollars = round(revenue * canon_pct / 100, 2)
+    residual = round(canon_dollars - (before_labour + recoveries - chargeback_dollars), 2)
+
+    def pts(x):
+        return round(x / revenue * 100, 2)
+
+    bridge = [
+        {"label": "This tool: total contribution (definition R)", "amount": contribution, "pts": pts(contribution)},
+        {"label": "Add back dispute labour (an assumption here; the canon counts no labour)", "amount": labour, "pts": pts(labour)},
+        {"label": "Add retailer dispute recoveries (the canon nets recoveries; R uses deductions before recoveries)", "amount": recoveries, "pts": pts(recoveries)},
+        {"label": "Subtract retailer chargeback dollars (the canon subtracts them; R charges only the labour on them)", "amount": -chargeback_dollars, "pts": -pts(chargeback_dollars)},
+        # Residual points close the column exactly, so the lines sum to the canon
+        {"label": "Not separated: distributor recoveries and chargebacks, COGS basis, rounding of the canon figure", "amount": residual,
+         "pts": round(canon_pct - (pts(contribution) + pts(labour) + pts(recoveries) - pts(chargeback_dollars)), 2)},
+        {"label": "Canon: contribution_commercial_pct", "amount": canon_dollars, "pts": canon_pct},
+    ]
+    return {
+        "revenue": revenue,
+        "contribution": contribution,
+        "margin_pct": pts(contribution),
+        "labour": labour,
+        "margin_before_labour_pct": pts(before_labour),
+        "labour_hours_per_chargeback": LABOUR_HOURS_PER_CHARGEBACK,
+        "labour_rate": OVERHEAD_RATE,
+        "deductions_basis": "before recoveries",
+        "canon_pct": canon_pct,
+        "bridge": bridge,
+    }
+
+
 def main():
     out_dir = Path(__file__).parent.parent / "src" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    live_rev, _ = fetch_live_channel_data()
+    live_rev, live_extra = fetch_live_channel_data()
     if live_rev:
         matched = 0
         for name in CHANNEL_ORDER:
             if name in live_rev:
                 FISCAL_REVENUE[name] = live_rev[name]
                 matched += 1
-        print(f"Revenue: live from Postgres ({matched}/{len(CHANNEL_ORDER)} channels matched)")
+            if name in live_extra["chargebacks"]:
+                CHARGEBACKS[name] = live_extra["chargebacks"][name]
+            if CHANNEL_TYPES[name] == "retailer":
+                PROMO_COSTS[name] = live_extra["promo"].get(name, 0.0)
+        print(f"Revenue, promo, chargebacks: live from Postgres ({matched}/{len(CHANNEL_ORDER)} channels matched)")
     else:
         print("Revenue: using hardcoded snapshot (Postgres unavailable)")
 
@@ -502,6 +615,11 @@ def main():
     with open(out_dir / "trends.json", "w") as f:
         json.dump(trends, f, indent=2)
     print(f"trends.json: {len(trends)} quarters")
+
+    method = generate_method(channel_data)
+    with open(out_dir / "method.json", "w") as f:
+        json.dump(method, f, indent=2)
+    print(f"method.json: bridge to canon {method['canon_pct']}%")
 
     total_revenue = sum(ch["gross_revenue"] for ch in channel_data)
     total_contribution = sum(ch["layer_4"] for ch in channel_data)

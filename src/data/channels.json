@@ -7,7 +7,8 @@
     "total_cogs": 1719808.25,
     "total_deductions": 33082.27,
     "disputes_filed": 111,
-    "total_deduction_events": 277
+    "total_deduction_events": 277,
+    "chargebacks": 79
   },
   {
     "channel_id": "dpi_northwest",
@@ -17,7 +18,8 @@
     "total_cogs": 986741.46,
     "total_deductions": 15107.01,
     "disputes_filed": 60,
-    "total_deduction_events": 147
+    "total_deduction_events": 147,
+    "chargebacks": 29
   },
   {
     "channel_id": "kehe",
@@ -27,7 +29,8 @@
     "total_cogs": 1546233.78,
     "total_deductions": 27854.94,
     "disputes_filed": 84,
-    "total_deduction_events": 232
+    "total_deduction_events": 232,
+    "chargebacks": 54
   },
   {
     "channel_id": "DTC",
@@ -37,7 +40,8 @@
     "total_cogs": 32835.27,
     "total_deductions": 56168.52,
     "disputes_filed": 0,
-    "total_deduction_events": 0
+    "total_deduction_events": 0,
+    "chargebacks": 24
   },
   {
     "channel_id": "sprouts",
@@ -47,7 +51,8 @@
     "total_cogs": 1207850.0,
     "total_deductions": 60544.15,
     "disputes_filed": 297,
-    "total_deduction_events": 766
+    "total_deduction_events": 766,
+    "chargebacks": 111
   },
   {
     "channel_id": "whole_foods",
@@ -57,7 +62,8 @@
     "total_cogs": 1364404.33,
     "total_deductions": 70246.65,
     "disputes_filed": 328,
-    "total_deduction_events": 828
+    "total_deduction_events": 828,
+    "chargebacks": 131
   },
   {
     "channel_id": "regional_group",
@@ -67,7 +73,8 @@
     "total_cogs": 939247.74,
     "total_deductions": 41054.45,
     "disputes_filed": 199,
-    "total_deduction_events": 523
+    "total_deduction_events": 523,
+    "chargebacks": 46
   },
   {
     "channel_id": "kroger",
@@ -77,7 +84,8 @@
     "total_cogs": 1631856.56,
     "total_deductions": 74164.14,
     "disputes_filed": 404,
-    "total_deduction_events": 1028
+    "total_deduction_events": 1028,
+    "chargebacks": 237
   },
   {
     "channel_id": "walmart",
@@ -87,7 +95,8 @@
     "total_cogs": 1732817.79,
     "total_deductions": 79387.66,
     "disputes_filed": 442,
-    "total_deduction_events": 1162
+    "total_deduction_events": 1162,
+    "chargebacks": 349
   },
   {
     "channel_id": "costco",
@@ -97,6 +106,7 @@
     "total_cogs": 1104772.89,
     "total_deductions": 47496.93,
     "disputes_filed": 264,
-    "total_deduction_events": 675
+    "total_deduction_events": 675,
+    "chargebacks": 84
   }
 ]

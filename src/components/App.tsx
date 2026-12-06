@@ -6,6 +6,7 @@ import LandingView from './landing/LandingView';
 import SegmentView from './segment/SegmentView';
 import ChannelView from './channel/ChannelView';
 import TimeFilter from './TimeFilter';
+import MethodNote from './MethodNote';
 import { FONTS, CHART_COLORS } from './charts/chartUtils';
 import {
   SEGMENT_DISPLAY,
@@ -205,6 +206,8 @@ export default function App() {
           trendsLabel={trendsLabel}
         />
       )}
+
+      <MethodNote />
     </div>
   );
 }

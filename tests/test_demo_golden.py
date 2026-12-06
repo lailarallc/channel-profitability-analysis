@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "src" / "data"
 
 GOLDEN_SHA256 = {
-    "channels.json": "7818b63f60b78299",
-    "layers.json": "19692f0801b22e2d",
-    "trends.json": "0369a6601804b354",
+    "channels.json": "3eebb5687091c80f",
+    "layers.json": "c639c22549a61741",
+    "trends.json": "05dce8a76e529018",
 }
 
 
@@ -55,8 +55,9 @@ def test_fines_are_subtracted_in_the_waterfall(layers):
     after_deductions = _layer_total(layers, 2)
     after_fines = _layer_total(layers, 3)
     fines = round(after_deductions - after_fines, 2)
-    assert after_deductions == 13002171.15
-    assert after_fines == 12765239.37
+    # Moved 2026-12-05 by definition R: promo now from fct_promotions
+    assert after_deductions == 12900103.85
+    assert after_fines == 12663172.07
     assert fines == 236931.78
     assert fines > 0                      # fines actually subtracted, not vanished
 
@@ -64,7 +65,7 @@ def test_fines_are_subtracted_in_the_waterfall(layers):
 def test_net_contribution_after_fines_and_overhead(layers):
     assert layers[4]["label"] == "Net Contribution"
     net = _layer_total(layers, 4)
-    assert net == 12624133.37
+    assert net == 12603182.07  # R: labour = chargebacks x 1.5 h x $35 (assumption)
     # net is strictly below after-fines (overhead also subtracted)
     assert net < _layer_total(layers, 3)
 

@@ -61,7 +61,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
       distributorMarginPct: distSeg?.marginPct ?? 0,
       totalOverhead: segs.reduce((s, seg) => s + seg.disputeOverhead, 0),
       walmartOverhead: walmartSummary?.disputeOverhead ?? 0,
-      walmartDisputes: walmart?.disputes_filed ?? 0,
+      walmartChargebacks: walmart?.chargebacks ?? 0,
       costcoMarginPct: costco?.marginPct ?? 0,
       costcoDeductionRate: costco ? (costco.tradeDeductions / costco.revenue) * 100 : 0,
     };
@@ -76,6 +76,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
         revenue: summary?.revenue ?? c.gross_revenue,
         contribution: summary?.netContribution ?? 0,
         margin_pct: summary?.marginPct ?? 0,
+        margin_before_labour_pct: summary?.marginBeforeLabourPct ?? 0,
         erosion: (summary?.revenue ?? 0) - (summary?.netContribution ?? 0),
       };
     });
@@ -151,6 +152,9 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
                   {seg.marginPct.toFixed(1)}%
                 </span>
               </div>
+              <p style={{ fontFamily: FONTS.sans, fontSize: '12px', color: CHART_COLORS.axisText, margin: '0 0 6px' }}>
+                {seg.marginBeforeLabourPct.toFixed(1)}% before assumed dispute labour
+              </p>
               <div style={{
                 height: '8px',
                 backgroundColor: CHART_COLORS.gridline,
@@ -197,7 +201,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
     {overheadItems.length > 0 && (
       <div style={{ marginTop: '48px' }}>
         <h3 style={{ fontFamily: FONTS.serif, fontSize: '22px', fontWeight: 700, color: CHART_COLORS.ink, margin: '0 0 12px' }}>
-          Dispute Overhead
+          Dispute Labour (assumption)
         </h3>
         <OverheadScatterChart items={overheadItems} footnote={periodLabel} />
       </div>
