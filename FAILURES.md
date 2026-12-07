@@ -111,3 +111,27 @@ failed and may have its own entry below]
 **Status:** Open — needs manual re-deploy
 
 **Tags:** wrangler, cloudflare, deploy, api-token, non-interactive
+
+### 2026-12-06 - sed -i turned CRLF files into LF
+
+**Attempted:** Editing a CRLF source file with `sed -i` from Git Bash.
+
+**Why it didn't work:** sed rewrote every line ending, producing a 1,385-line diff for a few-line change.
+
+**What we tried instead:** Restored CRLF with Python (read bytes, normalise, write \r\n). Use Python or the Edit tool on CRLF files and check `git diff --stat` before committing.
+
+**Status:** Resolved
+
+**Tags:** sed, crlf, line-endings, git-bash, windows, diff
+
+### 2026-12-06 - Guard test tripped on its own source comment
+
+**Attempted:** A test asserting refresh_data.py never writes `hours`, while the generator comment explaining the change contained the word.
+
+**Why it didn't work:** The string match is blunt: the comment itself failed it.
+
+**What we tried instead:** Reworded the comment; asserted on `inspect.getsource` for the SQL fragment rather than bytecode constants (`co_consts[1]` was fragile).
+
+**Status:** Resolved
+
+**Tags:** pytest, guard-test, inspect, regression-test

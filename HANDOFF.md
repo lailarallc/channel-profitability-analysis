@@ -290,3 +290,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Push to origin. Remaining open item: document Astro frame pattern for reuse. Consider running /improve (due 2026-06-22). Otherwise project in maintenance mode — redesign arc complete.
 
 ---
+
+## 2026-12-06 21:30
+
+**Started from:** Contribution margins differed from the capital tool; owner ruled definition R with six conditions.
+
+**Did:** Moved to definition R. Owner's three fixes: refresh_data.py writes R inputs (promo, chargebacks, quarterly) and no hours, keeps DTC rows, plus tests/test_refresh_writes_r.py (0b8c69b); hero range read from layers.json, now 44.6% to 55.5% (5bc9a10); method note adds recorded vs assumed hours and the 2026-06-30 data-copy line (4b8c7cb). DECISIONS 705e87b. Merged on owner's "merge it"; deployed via GitHub Actions.
+
+**State:** Both tools live on definition R; canon unchanged at 49.01%. CI green on both mains (capital ab08049, channel 705e87b). Worktrees and fix branches removed. Not verified: figures against the live DB (needs a password; owner accepted as unverified); refresh_data.fetch_r_inputs SQL never run against a real DB; -0.19 pt residual to canon not split; disputes_filed constants unsourced. Live sites checked by curl only, not visually.
+
+**Next:** Owner edits three posts, the work page and the five "trade spend is not yet in the data" lines, then says "push". Tracked open items: split the -0.19 pt residual; source disputes_filed; run fetch_r_inputs against the DB when a credentialed session exists; capital Ch3 on phone - "$5.0M" axis label overlaps "Contribution Dollars ->" and waterfall labels are tiny (pre-existing).
+
+---
