@@ -95,4 +95,4 @@ if a required column (including `fines`) is missing. The demo app is never edite
 MIT — see [LICENSE](LICENSE).
 
 ---
-Built by [Lailara LLC](https://lailarallc.com) — data hygiene and analytics consulting for specialty food brands scaling into national retail.
+Built by [Lailara LLC](https://lailarallc.com): data hygiene and process hygiene.
