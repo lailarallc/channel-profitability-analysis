@@ -11,7 +11,7 @@ demo: true
 basis:
   margin: "contribution"          # net contribution basis, printed on the output
   window_months: 36
-  window_label: "annual average, 2023–2025"
+  window_label: "annual average, 2023 to 2025"
 columns:
   channel_name: "channel_name"
   channel_type: "channel_type"
