@@ -51,8 +51,8 @@ export default function ActionCards({
       priority: 3,
       title: `Review ${channelLabel('Costco', false)} economics`,
       metric: formatPercent(costcoMarginPct),
-      metricLabel: 'contribution margin — lowest retailer',
-      body: `Trade deduction rate of ${costcoDeductionRate.toFixed(1)}% of revenue — highest among retailers. A trade-term renegotiation or promotional rebalancing could close part of the gap.`,
+      metricLabel: 'contribution margin, lowest retailer',
+      body: `Trade deduction rate of ${costcoDeductionRate.toFixed(1)}% of revenue, highest among retailers. A trade-term renegotiation or promotional rebalancing could close part of the gap.`,
     },
   ];
 

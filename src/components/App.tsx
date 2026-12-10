@@ -43,7 +43,7 @@ export default function App() {
     if (timeFilter === 'full') {
       // channels/layers are annual averages, but the trend charts still plot
       // quarterly series — label them by their real window, not the average.
-      return { channels: baseChannels, layers: baseLayers, periodLabel: label, trendsLabel: 'Quarterly, Q1 2023 – Q1 2026', filteredTrends: trends };
+      return { channels: baseChannels, layers: baseLayers, periodLabel: label, trendsLabel: 'Quarterly, Q1 2023 - Q1 2026', filteredTrends: trends };
     }
     const quarters = getQuartersForFilter(timeFilter);
     const synth = synthesizeFromTrends(trends, quarters);

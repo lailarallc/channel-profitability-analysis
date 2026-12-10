@@ -63,14 +63,14 @@ export function getQuartersForFilter(filter: string): string[] {
 export function getFilterLabel(filter: string): string {
   // channels.json / layers.json hold ANNUAL AVERAGES (full corpus / 3), so the
   // unfiltered view must say so — "Full Range" would misread as 3-year totals.
-  if (filter === 'full') return 'Annual average (2023–2025)';
+  if (filter === 'full') return 'Annual average (2023-2025)';
   const fy = FISCAL_YEARS.find(f => f.label === filter);
   if (fy) return fy.label;
   const parts = filter.split(' ');
   if (parts.length === 2) {
     return parts[0] + "'" + parts[1].slice(2);
   }
-  return 'Annual average (2023–2025)';
+  return 'Annual average (2023-2025)';
 }
 
 interface TrendAgg {
