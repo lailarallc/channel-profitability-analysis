@@ -37,7 +37,7 @@ export const fmt = (v) => new Intl.NumberFormat('en-US', { style: 'currency', cu
 
 ## The full picture
 
-Four layers of cost — COGS, trade deductions, compliance fines, and operational overhead — separate gross revenue from actual contribution. Across all channels, {fmt(totalErosion)} disappears between the top line and the bottom line. That is {((totalErosion / totalRevenue) * 100).toFixed(1)}% of revenue.
+Four layers of cost (COGS, trade deductions, compliance fines, and operational overhead) separate gross revenue from actual contribution. Across all channels, {fmt(totalErosion)} disappears between the top line and the bottom line. That is {((totalErosion / totalRevenue) * 100).toFixed(1)}% of revenue.
 
 But the erosion is not uniform, and it differs by segment. Retail channels returned $56,000 more per million deployed than distribution.
 
@@ -45,18 +45,18 @@ But the erosion is not uniform, and it differs by segment. Retail channels retur
 
 <MarginTable rows={retailMargins} />
 
-Retail channels produced a 51.2% contribution margin after the full cost stack. Distribution came in at 45.5% — a 5.6-point gap. The conventional assumption that distribution is the cheaper route did not survive the cost accounting.
+Retail channels produced a 51.2% contribution margin after the full cost stack. Distribution came in at 45.5%, a 5.6-point gap. The conventional assumption that distribution is the cheaper route did not survive the cost accounting.
 
 <p class="segment-label">Distributors</p>
 
 <MarginTable rows={distMargins} />
 
-UNFI, KeHE, and DPI Northwest produced a 45.5% contribution margin after the full cost stack — below the retail average of 51.2%. Distributor COGS runs higher as a percentage of revenue, so the apparent margin advantage does not survive the full cost stack. Together the three distributors represent $8.0M/yr in revenue.
+UNFI, KeHE, and DPI Northwest produced a 45.5% contribution margin after the full cost stack, below the retail average of 51.2%. Distributor COGS runs higher as a percentage of revenue, so the apparent margin advantage does not survive the full cost stack. Together the three distributors represent $8.0M/yr in revenue.
 
 <p class="segment-label">Direct-to-Consumer</p>
 
 <MarginTable rows={dtcMargins} highlight="DTC" />
 
-DTC retains 52.8% of revenue — in the same range as the stronger retailers, and above the distributors. Its COGS ratio (17.4%) sits far below wholesale, but direct fulfilment, platform and payment fees, and customer returns absorb roughly 30 cents of every dollar — the cost of selling direct, which the wholesale channels avoid. With no trade deductions or compliance fines, DTC's cost stack is simpler, but its small scale limits its portfolio contribution.
+DTC retains 52.8% of revenue, in the same range as the stronger retailers, and above the distributors. Its COGS ratio (17.4%) sits far below wholesale, but direct fulfilment, platform and payment fees, and customer returns absorb roughly 30 cents of every dollar, the cost of selling direct, which the wholesale channels avoid. With no trade deductions or compliance fines, DTC's cost stack is simpler, but its small scale limits its portfolio contribution.
 
 <p class="chart-footnote">Margin = net contribution / gross revenue. Erosion = gross revenue minus net contribution. DTC's lower COGS ratio reflects full retail pricing on the same product cost; wholesale channels sell at wholesale prices, so the same unit cost consumes a larger share of each dollar.</p>

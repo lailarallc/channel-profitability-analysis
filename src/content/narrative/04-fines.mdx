@@ -15,18 +15,18 @@ export const dtc = finesLayer.channels.filter(c => c.channel_type === 'DTC');
 
 <p class="section-subtitle">{finesLayer.subtitle}</p>
 
-Compliance fines are the second invisible tax. Unlike trade deductions — which reflect commercial terms — fines penalise operational failures: mislabelled cases, damaged pallets, late trucks, spoiled product. They signal process gaps, not negotiating outcomes. Total compliance fines: $236.9K/yr (annual average, FY2024–FY2026).
+Compliance fines are the second invisible tax. Unlike trade deductions, which reflect commercial terms, fines penalise operational failures: mislabelled cases, damaged pallets, late trucks, spoiled product. They signal process gaps, not negotiating outcomes. Total compliance fines: $236.9K/yr (annual average, FY2024-FY2026).
 
 Label fines alone total $47.4K/yr across channels. The national mass retailer has the highest fine burden at $43.3K/yr, followed by the conventional grocer ($39.6K/yr) and the natural grocer ($37.9K/yr). The fines are broadly distributed across retailers rather than concentrated in a single channel, pointing to systemic process gaps rather than one problematic relationship.
 
-Spoilage fines are limited to retailers — distributors face damaged goods and late delivery only.
+Spoilage fines are limited to retailers: distributors face damaged goods and late delivery only.
 
 <p class="segment-label">Retailers</p>
 
 <ChannelChart
   client:visible
   data={retailers}
-  layerLabel="After Compliance Fines — Retailers"
+  layerLabel="After Compliance Fines: Retailers"
   valueLabel="post-fine revenue"
 />
 
@@ -35,7 +35,7 @@ Spoilage fines are limited to retailers — distributors face damaged goods and 
 <ChannelChart
   client:visible
   data={distributors}
-  layerLabel="After Compliance Fines — Distributors"
+  layerLabel="After Compliance Fines: Distributors"
   valueLabel="post-fine revenue"
 />
 
@@ -44,7 +44,7 @@ Spoilage fines are limited to retailers — distributors face damaged goods and 
 <ChannelChart
   client:visible
   data={dtc}
-  layerLabel="After Compliance Fines — DTC"
+  layerLabel="After Compliance Fines: DTC"
   valueLabel="post-fine revenue"
 />
 

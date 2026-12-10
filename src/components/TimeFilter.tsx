@@ -96,7 +96,7 @@ export default function TimeFilter({ value, onChange, allQuarters }: TimeFilterP
           color: CHART_COLORS.axisText,
           margin: '8px 0 0',
         }}>
-          * {PARTIAL_LABELS.join(', ')} is in progress — a partial year (data ends early in Q1), so its totals are below a full fiscal year (FY2025: ~$25.7M).
+          * {PARTIAL_LABELS.join(', ')} is in progress: a partial year (data ends early in Q1), so its totals are below a full fiscal year (FY2025: ~$25.7M).
         </p>
       )}
     </div>

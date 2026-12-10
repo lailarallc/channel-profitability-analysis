@@ -30,7 +30,7 @@ export default function MethodNote() {
         ${method.labour_rate} for every chargeback, whether or not it was disputed. It is shown as its own
         step. Across all channels the annual-average margin is {method.margin_before_labour_pct.toFixed(2)}%
         before it and {method.margin_pct.toFixed(2)}% after it. Recorded dispute hours in the data run higher: {Math.round(method.recorded_dispute_hours_3yr).toLocaleString('en-US')} hours across all
-        channels over FY2024–2026, in an earlier pull of the data, against{' '}
+        channels over FY2024-2026, in an earlier pull of the data, against{' '}
         {Math.round(method.assumed_dispute_hours_3yr).toLocaleString('en-US')} assumed here. Labour here is
         therefore likely understated.
       </p>
