@@ -6,6 +6,7 @@ Run from project root: python scripts/generate_json.py
 """
 import json
 import os
+import sys
 from pathlib import Path
 
 import prod_guard
@@ -297,16 +298,27 @@ def _pg_connect():
     if not _HAS_PG:
         return None
     dsn = os.environ.get("DATABASE_URL")
+    kwargs = {}
     if not dsn:
         pw = os.environ.get("POSTGRES_PASSWORD")
         if not pw:
             return None
-        dsn = f"postgresql://postgres@localhost:5432/cinderhaven"
+        dsn = "postgresql://postgres@localhost:5432/cinderhaven"
+        # psycopg2 reads PGPASSWORD, not POSTGRES_PASSWORD; pass it explicitly.
+        kwargs["password"] = pw
     prod_guard.check(dsn)  # refuses a fly tunnel to production
     try:
-        return psycopg2.connect(dsn)
-    except Exception:
+        return psycopg2.connect(dsn, **kwargs)
+    except Exception as e:
+        _warn_fallback("connect", e)
         return None
+
+
+def _warn_fallback(stage, err):
+    """Say why the live read failed; the DSN is never printed."""
+    first_line = str(err).strip().splitlines()[0] if str(err).strip() else ""
+    print(f"Postgres {stage} failed ({type(err).__name__}: {first_line}); "
+          "falling back to the snapshot.", file=sys.stderr)
 
 
 def fetch_live_channel_data():
@@ -362,7 +374,8 @@ def fetch_live_channel_data():
             """)
             chargebacks = {r["channel"]: int(r["chargebacks"]) for r in cur.fetchall()}
         return revenue, {"promo": promo, "chargebacks": chargebacks}
-    except Exception:
+    except Exception as e:
+        _warn_fallback("query", e)
         return None, None
     finally:
         conn.close()
