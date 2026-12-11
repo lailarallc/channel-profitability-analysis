@@ -109,3 +109,14 @@ When a decision is overturned:
 3. Note the link in both directions
 
 This preserves the history of why something is the way it is.
+
+### 2026-12-11 — A failed live read says why before it falls back
+- **Decision:** generate_json.py passes POSTGRES_PASSWORD to psycopg2 as `password=`, and a failed connect or query prints the exception class and first line to stderr, then falls back to the snapshot as before.
+- **Why:** psycopg2 reads PGPASSWORD, not POSTGRES_PASSWORD, so that path never authenticated; with every exception swallowed, a refresh silently produced snapshot data (2026-09-23 audit). Raising instead was rejected: the offline fallback is a recorded choice (2026-05-17) and CI has no DB.
+- **Scope:** scripts/generate_json.py `_pg_connect`, `fetch_live_channel_data`.
+- **Do not:** Do not print the DSN or the password in the fallback message; tests/test_generate_json_fallback.py asserts the password is absent.
+
+### 2026-12-11 — Safe defaults taken for the owner (/improve batch)
+- **Decision:** Left unchanged: the 8 unrendered MDX files and TrendChart/ChannelChart/CalloutCard; the hero sentence; the redesign arc's open gates; Astro 5 (no major upgrade).
+- **Why:** Each is a scope, copy or structure call, or needs a build and visual check this batch could not give. Logged under Needs you in HANDOFF.
+- **Scope:** This improvement pass only.
