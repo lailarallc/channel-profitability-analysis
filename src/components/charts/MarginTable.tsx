@@ -80,13 +80,14 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
   };
 
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONTS.sans, fontSize: '14px' }}>
-        <thead>
-          <tr style={{ borderBottom: `2px solid ${CHART_COLORS.gridline}`, textAlign: 'left' }}>
+    <div className="margin-table-wrap" style={{ overflowX: 'auto' }}>
+      <table className="margin-table" role="table" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONTS.sans, fontSize: '14px' }}>
+        <thead role="rowgroup">
+          <tr role="row" style={{ borderBottom: `2px solid ${CHART_COLORS.gridline}`, textAlign: 'left' }}>
             {COLUMNS.map(col => (
               <th
                 key={col.key}
+                role="columnheader"
                 onClick={() => handleSort(col.key)}
                 style={{
                   padding: '8px 12px',
@@ -102,15 +103,15 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {sorted.map((m, i) => (
             <Fragment key={m.channel_name}>
               {i === medianInsertIndex && (
-                <tr style={{
+                <tr role="row" style={{
                   borderTop: `2px dashed ${CHART_COLORS.reference}`,
                   borderBottom: `2px dashed ${CHART_COLORS.reference}`,
                 }}>
-                  <td style={{
+                  <td role="cell" style={{
                     padding: '8px 12px',
                     fontWeight: 600,
                     fontStyle: 'italic',
@@ -118,10 +119,10 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   }}>
                     Median
                   </td>
-                  <td style={{ padding: '8px 12px' }} />
-                  <td style={{ padding: '8px 12px' }} />
-                  <td style={{ padding: '8px 12px' }} />
-                  <td style={{
+                  <td role="cell" style={{ padding: '8px 12px' }} />
+                  <td role="cell" style={{ padding: '8px 12px' }} />
+                  <td role="cell" style={{ padding: '8px 12px' }} />
+                  <td role="cell" data-label={COLUMNS[4].label} style={{
                     padding: '8px 12px',
                     textAlign: 'right',
                     fontWeight: 600,
@@ -130,16 +131,17 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   }}>
                     {medianMargin.toFixed(1)}%
                   </td>
-                  <td style={{ padding: '8px 12px' }} />
+                  <td role="cell" style={{ padding: '8px 12px' }} />
                 </tr>
               )}
               <tr
+                role="row"
                 style={{
                   borderBottom: `1px solid ${CHART_COLORS.gridline}`,
                   backgroundColor: highlight && m.channel_name === highlight ? '#e4f5f0' : 'transparent',
                 }}
               >
-                <td style={{ padding: '8px 12px' }}>
+                <td role="cell" style={{ padding: '8px 12px' }}>
                   <span style={{
                     display: 'inline-block',
                     width: '8px',
@@ -151,30 +153,30 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   }} />
                   {channelLabel(m.channel_name)}
                 </td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <td role="cell" data-label={COLUMNS[1].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCompact(m.revenue)}
                 </td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <td role="cell" data-label={COLUMNS[2].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCompact(m.contribution)}
                 </td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <td role="cell" data-label={COLUMNS[3].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {m.margin_before_labour_pct.toFixed(1)}%
                 </td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <td role="cell" data-label={COLUMNS[4].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {m.margin_pct.toFixed(1)}%
                 </td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <td role="cell" data-label={COLUMNS[5].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCompact(m.erosion)}
                 </td>
               </tr>
             </Fragment>
           ))}
           {medianInsertIndex >= sorted.length && (
-            <tr style={{
+            <tr role="row" style={{
               borderTop: `2px dashed ${CHART_COLORS.reference}`,
               borderBottom: `2px dashed ${CHART_COLORS.reference}`,
             }}>
-              <td style={{
+              <td role="cell" style={{
                 padding: '8px 12px',
                 fontWeight: 600,
                 fontStyle: 'italic',
@@ -182,10 +184,10 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
               }}>
                 Median
               </td>
-              <td style={{ padding: '8px 12px' }} />
-              <td style={{ padding: '8px 12px' }} />
-              <td style={{ padding: '8px 12px' }} />
-              <td style={{
+              <td role="cell" style={{ padding: '8px 12px' }} />
+              <td role="cell" style={{ padding: '8px 12px' }} />
+              <td role="cell" style={{ padding: '8px 12px' }} />
+              <td role="cell" data-label={COLUMNS[4].label} style={{
                 padding: '8px 12px',
                 textAlign: 'right',
                 fontWeight: 600,
@@ -194,7 +196,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
               }}>
                 {medianMargin.toFixed(1)}%
               </td>
-              <td style={{ padding: '8px 12px' }} />
+              <td role="cell" style={{ padding: '8px 12px' }} />
             </tr>
           )}
         </tbody>

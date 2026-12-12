@@ -84,7 +84,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
 
   return (
     <div>
-    <div style={{
+    <div className="segment-cards" style={{
       display: 'grid',
       gridTemplateColumns: 'repeat(3, 1fr)',
       gap: '24px',
