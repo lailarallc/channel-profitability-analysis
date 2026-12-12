@@ -49,7 +49,34 @@ def test_connect_failure_is_reported_not_swallowed(gen, monkeypatch, capsys):
     assert gen._pg_connect() is None
     err = capsys.readouterr().err
     assert "connect failed" in err and "RuntimeError" in err
-    assert "test-only" not in err
+
+
+def test_dsn_parse_error_does_not_leak_the_password(gen, monkeypatch, capsys):
+    # libpq quotes the bad URI token, which here is the password itself.
+    # Built from parts so the secret scanner doesn't read it as a real DSN.
+    fake_pw = "s3cr%zz"
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:" + fake_pw + "@localhost:5432/db")
+
+    def boom(*a, **kw):
+        raise RuntimeError('invalid dsn: invalid percent-encoded token: "s3cr%zz"\nsecond line')
+    gen.psycopg2 = types.SimpleNamespace(connect=boom)
+    assert gen._pg_connect() is None
+    err = capsys.readouterr().err
+    assert "connect failed" in err, err
+    assert "s3cr" not in err, err
+    assert "second line" not in err, err
+
+
+def test_env_password_echoed_in_error_is_masked(gen, monkeypatch, capsys):
+    monkeypatch.setenv("POSTGRES_PASSWORD", "test-only")
+    gen._warn_fallback("connect", RuntimeError("bad value test-only in conninfo"))
+    err = capsys.readouterr().err
+    assert "test-only" not in err and "***" in err, err
+
+
+def test_empty_error_message_prints_class_only(gen, capsys):
+    gen._warn_fallback("query", KeyError())
+    assert "(KeyError)" in capsys.readouterr().err
 
 
 def test_query_failure_is_reported_and_falls_back(gen, monkeypatch, capsys):
