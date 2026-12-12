@@ -111,10 +111,16 @@ When a decision is overturned:
 This preserves the history of why something is the way it is.
 
 ### 2026-12-11 — A failed live read says why before it falls back
-- **Decision:** generate_json.py passes POSTGRES_PASSWORD to psycopg2 as `password=`, and a failed connect or query prints the exception class and first line to stderr, then falls back to the snapshot as before.
-- **Why:** psycopg2 reads PGPASSWORD, not POSTGRES_PASSWORD, so that path never authenticated; with every exception swallowed, a refresh silently produced snapshot data (2026-09-23 audit). Raising instead was rejected: the offline fallback is a recorded choice (2026-05-17) and CI has no DB.
+- **Decision:** A failed connect or query in generate_json.py prints the exception class and first line to stderr, then falls back to the snapshot as before. (Passing POSTGRES_PASSWORD to psycopg2 was part of this in cac50ea; backed out, see the next entry.)
+- **Why:** With every exception swallowed, a refresh silently produced snapshot data (2026-09-23 audit). Raising instead was rejected: the offline fallback is a recorded choice (2026-05-17) and CI has no DB.
 - **Scope:** scripts/generate_json.py `_pg_connect`, `fetch_live_channel_data`.
 - **Do not:** Do not print the DSN or the password in the fallback message; tests/test_generate_json_fallback.py asserts the password is absent.
+
+### 2026-12-11 — POSTGRES_PASSWORD is not passed to psycopg2 (pending owner)
+- **Decision:** generate_json.py's POSTGRES_PASSWORD fallback connects without a password, as before cac50ea; that path still cannot authenticate. Backed out in the code-review backfill.
+- **Why:** cac50ea made it pass the machine-wide POSTGRES_PASSWORD, which turns on a credential path that could never authenticate before. Enabling a credential path is the owner's call (orchestrator decision, 2026-12-11). prod_guard still runs before any connect.
+- **Scope:** scripts/generate_json.py `_pg_connect`; tests/test_generate_json_fallback.py asserts no password kwarg.
+- **Needs you:** Allow generate_json to authenticate with POSTGRES_PASSWORD? Backed out pending your call; prod_guard still runs first.
 
 ### 2026-12-11 — Safe defaults taken for the owner (/improve batch)
 - **Decision:** Left unchanged: the 8 unrendered MDX files and TrendChart/ChannelChart/CalloutCard; the hero sentence; the redesign arc's open gates; Astro 5 (no major upgrade).

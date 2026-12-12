@@ -127,7 +127,7 @@ Work in vertical slices. Visualizations get reviewed in their own slice.
 **Why this arc, why now:** /improve overdue since 2026-10-21. Owner concerns taken from the 2026-09-23 audit and HANDOFF 2026-12-06 open items (no interview; batch run). Audit found: generate_json.py's POSTGRES_PASSWORD path could never authenticate and every DB error was swallowed; PLAN Goal still carried the retired $25.6M figure; 19 npm advisories in build-time deps; dead MDX and three unrendered chart components remain.
 
 **Tasks:**
-- [x] generate_json.py passes POSTGRES_PASSWORD to psycopg2 and prints why a connect or query failed before falling back (cac50ea), with tests/test_generate_json_fallback.py
+- [x] generate_json.py prints why a connect or query failed before falling back (cac50ea), with tests/test_generate_json_fallback.py. Passing POSTGRES_PASSWORD to psycopg2 was backed out pending the owner (see DECISIONS)
 - [x] PLAN Goal: retired $25.6M replaced with the CLAUDE.md figure (~$25.5M/yr, cumulative $76.44M)
 - [x] Workflow files updated (PLAN, DECISIONS, HANDOFF)
 
@@ -139,7 +139,7 @@ Work in vertical slices. Visualizations get reviewed in their own slice.
 - Existing open items unchanged: split the -0.19 pt residual to canon; source disputes_filed; run fetch_r_inputs against the DB in a credentialed session.
 
 **Definition of done:**
-- With POSTGRES_PASSWORD set and no DATABASE_URL, psycopg2.connect receives the password (test).
+- With POSTGRES_PASSWORD set and no DATABASE_URL, psycopg2.connect does not receive the password until the owner decides (test).
 - A failed connect or query prints "Postgres connect/query failed (<ErrorClass>: ...)" to stderr and never prints the password (tests).
 - An offline run of generate_json.py leaves src/data byte-identical.
 - CI suite (`python -m pytest tests/ -v`) and the drift gate pass.
@@ -199,6 +199,6 @@ check again.
 ### 2026-12-11 — Improvement pass
 - **Trigger:** Scheduled review (overdue since 2026-10-21), /improve batch run, no interview
 - **What was reviewed:** Workflow files, scripts, tests (CI command), dependencies (npm audit), git history secrets (gitleaks), manual security and code-quality pass (skills not run from subagent), data review of generate_json.py live path
-- **What was fixed:** generate_json.py POSTGRES_PASSWORD path now passes the password and failed reads print their cause (cac50ea, 3 new tests); PLAN Goal retired $25.6M replaced
+- **What was fixed:** generate_json.py failed reads print their cause (cac50ea, 3 new tests; password passing backed out pending the owner); PLAN Goal retired $25.6M replaced
 - **Deferred:** Dead MDX and 3 unrendered components; npm advisories (Astro major upgrade); hero basis wording (owner); redesign arc closure (owner); -0.19 pt residual, disputes_filed sourcing, fetch_r_inputs live run
 - **Next review:** 2027-01-08

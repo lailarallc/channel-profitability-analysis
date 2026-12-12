@@ -307,11 +307,12 @@ FAILURES.md. Project brief exists in Downloads as reference.
 
 **Started from:** /improve overdue since 2026-10-21. Fresh worktree from origin/main (fdc4e13).
 
-**Did:** generate_json.py: the POSTGRES_PASSWORD path now passes the password to psycopg2 and a failed connect or query prints its cause before the snapshot fallback (cac50ea; tests/test_generate_json_fallback.py, 3 tests). PLAN Goal's retired $25.6M replaced; improvement arc and history entry added. Offline generate_json run leaves src/data unchanged.
+**Did:** generate_json.py: a failed connect or query prints its cause before the snapshot fallback (cac50ea; tests/test_generate_json_fallback.py, 3 tests). PLAN Goal's retired $25.6M replaced; improvement arc and history entry added. Offline generate_json run leaves src/data unchanged.
 
 **State:** Branch `claude/improve-2026-12-11`, worktree `C:/Users/mssha/projects/published/channel-profitability-analysis-improve-2026-12-11`. Local commits only, not pushed or merged. Tests 43 passed (baseline 40). Drift gate clean. Site not rebuilt (no frontend change).
 
 **Needs you:**
+- Allow generate_json to authenticate with POSTGRES_PASSWORD? Backed out pending your call; prod_guard still runs first. (cac50ea passed it; the backfill review reverted that part. DECISIONS 2026-12-11.)
 - Hero copy pairs a 3-year-average margin range (44.6% to 55.5%) with "~$25.3M combined invoiced revenue (CY2025)". Both figures are correct for their labels; say whether to align the basis.
 - Redesign arc in PLAN: five gates and the DoD are unchecked though v2.0 shipped. Close it, or keep the gates open?
 - Dead MDX (8 files) and three unrendered chart components: delete after your wording review, or keep?
