@@ -147,4 +147,71 @@ a:hover {
   h2 {
     font-size: 18px;
   }
+
+  /* The channel margin table stacks each channel as a block of labeled
+     lines: nothing scrolls sideways, in a box or otherwise (owner rule,
+     2026-12-09). The table is styled inline, so the overrides below need
+     !important to win over the inline padding, alignment and scroll. */
+  .margin-table-wrap {
+    overflow-x: visible !important;
+  }
+
+  .margin-table,
+  .margin-table tbody,
+  .margin-table tfoot,
+  .margin-table tr,
+  .margin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .margin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Rows keep their inline rules: a gridline under each channel, dashed
+     above and below the median. */
+  .margin-table tr {
+    padding: 8px 0;
+  }
+
+  .margin-table td {
+    border: none;
+    padding: 4px 12px !important;
+  }
+
+  .margin-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    text-align: right !important;
+    overflow-wrap: anywhere;
+  }
+
+  .margin-table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--ll-sans);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ll-london-35);
+  }
+
+  /* A blank cell would leave a bare label with nothing beside it. */
+  .margin-table td:empty {
+    display: none;
+  }
+
+  .margin-table tfoot tr {
+    background: var(--ll-london-95);
+    border-top: 2px solid var(--ll-london-85) !important;
+  }
 }
