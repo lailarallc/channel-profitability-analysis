@@ -1,5 +1,6 @@
-"""generate_json.py's live read: the password fallback reaches psycopg2, and a
-failed connect or query says why before it falls back to the snapshot.
+"""generate_json.py's live read: the POSTGRES_PASSWORD fallback does not hand
+the password to psycopg2, and a failed connect or query says why before it
+falls back to the snapshot.
 
 No database is touched: prod_guard's listener lookup and psycopg2 are stubbed,
 so this runs in CI where only pytest is installed.
@@ -31,12 +32,13 @@ def gen(monkeypatch):
     return mod
 
 
-def test_password_fallback_passes_the_password_to_psycopg2(gen, monkeypatch):
+def test_password_fallback_does_not_pass_the_password(gen, monkeypatch):
+    # Backed out pending the owner's call (DECISIONS 2026-12-11).
     calls = []
-    gen.psycopg2 = types.SimpleNamespace(connect=lambda *a, **kw: calls.append(kw) or "conn")
+    gen.psycopg2 = types.SimpleNamespace(connect=lambda *a, **kw: calls.append((a, kw)) or "conn")
     monkeypatch.setenv("POSTGRES_PASSWORD", "test-only")
     assert gen._pg_connect() == "conn"
-    assert calls == [{"password": "test-only"}]
+    assert calls == [(("postgresql://postgres@localhost:5432/cinderhaven",), {})]
 
 
 def test_connect_failure_is_reported_not_swallowed(gen, monkeypatch, capsys):
