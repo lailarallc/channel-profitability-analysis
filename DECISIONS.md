@@ -126,3 +126,13 @@ This preserves the history of why something is the way it is.
 - **Decision:** Left unchanged: the 8 unrendered MDX files and TrendChart/ChannelChart/CalloutCard; the hero sentence; the redesign arc's open gates; Astro 5 (no major upgrade).
 - **Why:** Each is a scope, copy or structure call, or needs a build and visual check this batch could not give. Logged under Needs you in HANDOFF.
 - **Scope:** This improvement pass only.
+
+### 2026-12-12 — Hero reads CY2025 margin next to CY2025 revenue (NEEDS-YOU #11)
+- **Decision:** The hero margin range is the per-channel range of net contribution (definition R, layer 4) over revenue for Q1-Q4 2025, from trends.json via synthesizeFromTrends; the revenue label comes from the same quarters. Sentence says "in 2025".
+- **Why:** Owner rec on #11. Kept a per-channel range (not one blended figure) because the sentence argues across ten channels. trends.json is the committed non-production copy; summed over all quarters it reproduces layers.json layer 4, so the field is the same one the 3-year view uses.
+- **Scope:** src/pages/index.astro; tests/test_definition_r.py.
+
+### 2026-12-12 — Astro 7 keeps the legacy content config file as a pointer (NEEDS-YOU #26)
+- **Decision:** On `claude/astro-7-2026-12-12`, the collection config moved to src/content.config.ts (Astro 7 throws LegacyContentConfigError otherwise). src/content/config.ts is reduced to a comment, not deleted.
+- **Why:** The 2026-12-12 brief forbids deleting files. Astro reads src/content.config.ts first and ignores the old path, so the build is unaffected.
+- **Needs you:** delete src/content/config.ts after merging the Astro 7 branch. The wrangler chain (5 high advisories) is a separate upgrade.

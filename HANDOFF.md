@@ -323,3 +323,13 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Review and merge `claude/improve-2026-12-11`. Next /improve 2027-01-08.
 
 ---
+
+## 2026-12-12 — NEEDS-YOU items #11, #17, #26, #45, #46
+
+- 2026-12-12 #11 DONE (2978d6c): hero margin range now CY2025 (trends.json Q1-Q4 2025, layer 4 over layer 0), next to the CY2025 revenue it describes; revenue label computed, not typed. Range 44.6% to 55.5% -> 44.6% to 55.9%; ~$25.3M unchanged. 3 tests added.
+- 2026-12-12 #17 no change: POSTGRES_PASSWORD stays backed out (owner rec: dedicated read-only login via PGPASSWORD/.pgpass for live refreshes).
+- 2026-12-12 #26 DONE on its own branch `claude/astro-7-2026-12-12` (worktree `channel-profitability-analysis-astro-7-2026-12-12`, 50a20ca): Astro 7.5.1, @astrojs/react 7.1.10, @astrojs/mdx 8.2.0. npm audit 23 -> 11, 0 critical. Leftover: delete `src/content/config.ts` (now a pointer comment).
+- 2026-12-12 #45 DONE (858979a): redesign arc closed in PLAN; five gates closed without check.
+- 2026-12-12 #46 held: dead MDX and three unused components untouched.
+
+---
