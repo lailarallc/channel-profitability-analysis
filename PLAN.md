@@ -5,6 +5,13 @@ session. For session-by-session state, see HANDOFF.md.
 
 ---
 
+**Status: CLOSED 2026-12-12 (owner rec, NEEDS-YOU #45).** v2.0 shipped
+and is live. The five gates /office-hours, /plan-ceo-review,
+/plan-eng-review, /ce:review and /qa are closed without check: they never
+ran for this arc and were not run at closure. The other unchecked boxes
+below (/ce:brainstorm, /ce:plan, the Definition of done) are left as
+recorded, not verified at closure.
+
 ## Goal
 
 Replace the static Economist-style prose report with an interactive
@@ -87,14 +94,14 @@ Work in vertical slices. Visualizations get reviewed in their own slice.
 - [x] Run /clarify to scope the redesign — 2026-06-19
 - [x] Deploy maintenance page (take current site dark) — 2026-06-19
 - [x] Scout Postgres quarterly granularity for fines + overhead — 2026-06-19
-- [ ] Run /office-hours to stress-test the redesign idea
-- [ ] Run /plan-ceo-review for product gate
-- [ ] Run /plan-eng-review for architecture gate
+- [x] Run /office-hours to stress-test the redesign idea — closed without check 2026-12-12
+- [x] Run /plan-ceo-review for product gate — closed without check 2026-12-12
+- [x] Run /plan-eng-review for architecture gate — closed without check 2026-12-12
 - [ ] Run /ce:brainstorm to spec the approach
 - [ ] Run /ce:plan to create implementation plan
 - [x] Run /ce:work to execute — 2026-06-20 (§1–§7 + chart width fix, all deployed)
-- [ ] Run /ce:review (reviewer ensemble)
-- [ ] Run /qa (browser testing)
+- [x] Run /ce:review (reviewer ensemble) — closed without check 2026-12-12
+- [x] Run /qa (browser testing) — closed without check 2026-12-12
 
 ## Out of scope for this arc
 
@@ -134,8 +141,8 @@ Work in vertical slices. Visualizations get reviewed in their own slice.
 **Out of scope (deferred, with reason):**
 - Delete the 8 unrendered MDX files and TrendChart/ChannelChart/CalloutCard: HANDOFF lists the MDX for the owner's wording review, and test_prose_data.py checks figures that MDX states. Removing them is a structure change for the owner's arc.
 - npm advisories (19: 1 critical astro, 12 high): the critical fix needs an Astro major upgrade (5 to 7), which needs a full build and visual check. All are build-time or dev-server packages on a static site with no user input.
-- Hero sentence pairs a 3-year-average margin range with CY2025 revenue: copy is owner's (see HANDOFF Needs you).
-- Close the redesign arc above: its gates (/office-hours, /plan-ceo-review, /plan-eng-review, /ce:review, /qa) and DoD are unchecked although v2.0 shipped; closing with unmet items is a scope call for the owner.
+- Hero sentence pairs a 3-year-average margin range with CY2025 revenue: copy is owner's (see HANDOFF Needs you). Done 2026-12-12 on owner rec (NEEDS-YOU #11): hero now reads CY2025 margin range next to CY2025 revenue.
+- Close the redesign arc above: its gates (/office-hours, /plan-ceo-review, /plan-eng-review, /ce:review, /qa) and DoD are unchecked although v2.0 shipped; closing with unmet items is a scope call for the owner. Closed 2026-12-12 on owner rec (NEEDS-YOU #45); the five gates are marked closed without check.
 - Existing open items unchanged: split the -0.19 pt residual to canon; source disputes_filed; run fetch_r_inputs against the DB in a credentialed session.
 
 **Definition of done:**
@@ -151,6 +158,9 @@ Work in vertical slices. Visualizations get reviewed in their own slice.
 When an arc completes, archive its goal, completion date, and outcome
 here. Then start a new arc above. Provides continuity without bloating
 the active plan.
+
+### 2026-06-19 to 2026-12-12 — Interactive drill-down redesign (v2.0) — Closed
+- Outcome: v2.0 shipped and deployed at channels.lailarallc.com (/ce:work 2026-06-20). Closed 2026-12-12 on owner rec (NEEDS-YOU #45). Gates /office-hours, /plan-ceo-review, /plan-eng-review, /ce:review and /qa closed without check; the arc section above is kept for its record.
 
 ### 2026-06-19 — Static Report (v1) — Complete, superseded by redesign
 - Outcome: Economist-style scrollable narrative with interactive D3 charts. 8 sections, 5-layer waterfall, 30+ automated validation checks. Multiple data refreshes and reconciliation passes. All Heavy-tier gates passed.
