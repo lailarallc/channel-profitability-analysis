@@ -318,6 +318,8 @@ FAILURES.md. Project brief exists in Downloads as reference.
 - Dead MDX (8 files) and three unrendered chart components: delete after your wording review, or keep?
 - npm audit: 19 advisories (1 critical in astro <=7.4.6). The fix is an Astro major upgrade; approve a dedicated upgrade pass.
 
+**Code review (2026-12-11, ce-code-review backfill):** POSTGRES_PASSWORD passing from cac50ea backed out (01dc685, Needs you above); fallback warning now masks env credentials (b16e8a2); comment fix (77f5618). 1 P2 + 2 P3 fixed; tests 43 -> 46 passed.
+
 **Next:** Review and merge `claude/improve-2026-12-11`. Next /improve 2027-01-08.
 
 ---
