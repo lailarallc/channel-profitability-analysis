@@ -1,10 +1,15 @@
 ---
 import NarrativeLayout from '../layouts/NarrativeLayout.astro';
 import App from '../components/App';
-import layers from '../data/layers.json';
+import trends from '../data/trends.json';
+import { synthesizeFromTrends, type TrendQuarter } from '../lib/computeMetrics';
 
-// Hero range read from the data: layer 4 (contribution after dispute labour)
-// over layer 0 (revenue), per channel.
+// Hero figures read from the data, all on one basis: calendar 2025 (Q1-Q4
+// 2025 in trends.json), so the margin range sits next to the revenue it
+// describes. Margin is layer 4 (net contribution, definition R) over
+// layer 0 (revenue), per channel.
+const CY2025_QUARTERS = ['Q1 2025', 'Q2 2025', 'Q3 2025', 'Q4 2025'];
+const { layers } = synthesizeFromTrends(trends as TrendQuarter[], CY2025_QUARTERS);
 const revenue = layers.find((l) => l.id === 0)!.channels;
 const contribution = layers.find((l) => l.id === 4)!.channels;
 const margins = contribution.map(
@@ -12,15 +17,17 @@ const margins = contribution.map(
 );
 const pct = (v: number) => `${v.toFixed(1)}%`;
 const marginRange = `${pct(Math.min(...margins))} to ${pct(Math.max(...margins))}`;
+const totalRevenue = revenue.reduce((sum, r) => sum + r.value, 0);
+const revenueLabel = `~$${(totalRevenue / 1e6).toFixed(1)}M`;
 ---
 
 <NarrativeLayout title="Channel Profitability Analysis | Cinderhaven">
   <h1>Channel Profitability Analysis</h1>
   <p class="orientation">
     The biggest-revenue channels are not the most profitable. Across ten
-    channels, contribution margin ranges from {marginRange} of revenue, and
-    distribution (the route usually assumed to be cheaper) lands at the
-    bottom. This tool traces where each dollar of the brand's ~$25.3M in
+    channels in 2025, contribution margin ranges from {marginRange} of
+    revenue, and distribution (the route usually assumed to be cheaper) lands
+    at the bottom. This tool traces where each dollar of the brand's {revenueLabel} in
     combined invoiced revenue (CY2025) becomes contribution, and where it
     disappears. Cinderhaven is a fictional specialty food brand; the figures
     are illustrative.
