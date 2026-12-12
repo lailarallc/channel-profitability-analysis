@@ -10,9 +10,9 @@
     "deploy": "node scripts/engagement-guard.mjs && npm run build && wrangler pages deploy dist"
   },
   "dependencies": {
-    "@astrojs/mdx": "^4.3.0",
-    "@astrojs/react": "^4.3.0",
-    "astro": "^5.9.0",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/react": "^7.1.10",
+    "astro": "^7.5.1",
     "d3-array": "^3.2.4",
     "d3-axis": "^3.0.0",
     "d3-ease": "^3.0.1",

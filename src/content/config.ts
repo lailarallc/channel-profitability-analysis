@@ -1,22 +1,4 @@
-import { defineCollection, z } from 'astro:content';
-import { glob } from 'astro/loaders';
-
-const narrative = defineCollection({
-  loader: glob({ pattern: '**/*.mdx', base: './src/content/narrative' }),
-  schema: z.object({
-    title: z.string(),
-    order: z.number(),
-    section: z.enum([
-      'headline',
-      'revenue',
-      'deductions',
-      'fines',
-      'operational',
-      'trends',
-      'contribution',
-      'allocation',
-    ]),
-  }),
-});
-
-export const collections = { narrative };
+// Astro 7 reads collections from src/content.config.ts; this legacy path is
+// ignored. Kept only because the 2026-12-12 upgrade pass could not delete
+// files: delete this file (see DECISIONS 2026-12-12, Astro 7).
+export {};
