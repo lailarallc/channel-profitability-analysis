@@ -303,9 +303,9 @@ def _pg_connect():
         pw = os.environ.get("POSTGRES_PASSWORD")
         if not pw:
             return None
-        # The password is deliberately NOT passed to psycopg2 (it reads
-        # PGPASSWORD, not POSTGRES_PASSWORD), so this path does not
-        # authenticate. Enabling it is the owner's call: see DECISIONS 2026-12-11.
+        # POSTGRES_PASSWORD is deliberately NOT passed to psycopg2, so this
+        # connect succeeds only if libpq finds credentials elsewhere (PGPASSWORD,
+        # pgpass, trust auth). Passing it is the owner's call: DECISIONS 2026-12-11.
         dsn = "postgresql://postgres@localhost:5432/cinderhaven"
     prod_guard.check(dsn)  # refuses a fly tunnel to production
     try:

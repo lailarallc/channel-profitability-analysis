@@ -117,7 +117,7 @@ This preserves the history of why something is the way it is.
 - **Do not:** Do not print the DSN or the password in the fallback message; tests/test_generate_json_fallback.py asserts the password is absent.
 
 ### 2026-12-11 — POSTGRES_PASSWORD is not passed to psycopg2 (pending owner)
-- **Decision:** generate_json.py's POSTGRES_PASSWORD fallback connects without a password, as before cac50ea; that path still cannot authenticate. Backed out in the code-review backfill.
+- **Decision:** generate_json.py's POSTGRES_PASSWORD fallback connects without a password, as before cac50ea; it authenticates only if libpq finds credentials elsewhere (PGPASSWORD, pgpass, trust auth). Backed out in the code-review backfill.
 - **Why:** cac50ea made it pass the machine-wide POSTGRES_PASSWORD, which turns on a credential path that could never authenticate before. Enabling a credential path is the owner's call (orchestrator decision, 2026-12-11). prod_guard still runs before any connect.
 - **Scope:** scripts/generate_json.py `_pg_connect`; tests/test_generate_json_fallback.py asserts no password kwarg.
 - **Needs you:** Allow generate_json to authenticate with POSTGRES_PASSWORD? Backed out pending your call; prod_guard still runs first.
