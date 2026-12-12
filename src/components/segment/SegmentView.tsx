@@ -115,6 +115,7 @@ export default function SegmentView({ segmentType, channels, layers, periodLabel
             <div
               key={ch.name}
               onClick={() => onDrillToChannel(ch.name)}
+              className="segment-channel-row"
               style={{
                 display: 'grid',
                 gridTemplateColumns: '200px 1fr 100px 80px',

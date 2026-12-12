@@ -57,7 +57,7 @@ export default function ActionCards({
   ];
 
   return (
-    <div style={{
+    <div className="action-cards" style={{
       display: 'grid',
       gridTemplateColumns: 'repeat(3, 1fr)',
       gap: '24px',
