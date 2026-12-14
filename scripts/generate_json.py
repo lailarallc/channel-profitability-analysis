@@ -6,7 +6,9 @@ Run from project root: python scripts/generate_json.py
 """
 import json
 import os
+import sys
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import prod_guard
 
@@ -301,12 +303,47 @@ def _pg_connect():
         pw = os.environ.get("POSTGRES_PASSWORD")
         if not pw:
             return None
-        dsn = f"postgresql://postgres@localhost:5432/cinderhaven"
+        # POSTGRES_PASSWORD is deliberately NOT passed to psycopg2, so this
+        # connect succeeds only if libpq finds credentials elsewhere (PGPASSWORD,
+        # pgpass, trust auth). Passing it is the owner's call: DECISIONS 2026-12-11.
+        dsn = "postgresql://postgres@localhost:5432/cinderhaven"
     prod_guard.check(dsn)  # refuses a fly tunnel to production
     try:
         return psycopg2.connect(dsn)
-    except Exception:
+    except Exception as e:
+        _warn_fallback("connect", e)
         return None
+
+
+def _secrets_in_env():
+    """Credential strings that must never reach stderr."""
+    found = []
+    dsn = os.environ.get("DATABASE_URL")
+    if dsn:
+        found.append(dsn)
+        try:
+            pw = urlsplit(dsn).password
+        except ValueError:
+            pw = None
+        if pw:
+            found += [pw, unquote(pw)]
+    for var in ("POSTGRES_PASSWORD", "PGPASSWORD"):
+        if os.environ.get(var):
+            found.append(os.environ[var])
+    # Longest first, so a DSN is masked whole before its password part.
+    return sorted({s for s in found if s}, key=len, reverse=True)
+
+
+def _warn_fallback(stage, err):
+    """Say why the live read failed. libpq parse errors can quote part of the
+    DSN, so any credential from the environment is masked before printing."""
+    msg = str(err).strip()
+    first_line = msg.splitlines()[0] if msg else ""
+    for secret in _secrets_in_env():
+        first_line = first_line.replace(secret, "***")
+    detail = f"{type(err).__name__}: {first_line}" if first_line else type(err).__name__
+    print(f"Postgres {stage} failed ({detail}); falling back to the snapshot.",
+          file=sys.stderr)
 
 
 def fetch_live_channel_data():
@@ -362,7 +399,8 @@ def fetch_live_channel_data():
             """)
             chargebacks = {r["channel"]: int(r["chargebacks"]) for r in cur.fetchall()}
         return revenue, {"promo": promo, "chargebacks": chargebacks}
-    except Exception:
+    except Exception as e:
+        _warn_fallback("query", e)
         return None, None
     finally:
         conn.close()

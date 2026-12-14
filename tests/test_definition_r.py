@@ -80,6 +80,100 @@ def test_hero_margin_range_is_read_from_the_data_not_typed():
     assert not re.search(r"\d+(\.\d+)?% to \d+(\.\d+)?%", hero), "hero range is hardcoded again"
 
 
+TRENDS = json.loads((DATA / "trends.json").read_text())
+CY2025 = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+
+
+HERO = (ROOT / "src" / "pages" / "index.astro").read_text(encoding="utf-8")
+METRICS_TS = (ROOT / "src" / "lib" / "computeMetrics.ts").read_text(encoding="utf-8")
+
+
+def _net_by_channel(quarters):
+    """Python copy of synthesizeFromTrends (src/lib/computeMetrics.ts)
+    layers 0 and 4: revenue and contribution - promo - dispute labour,
+    summed per channel. test_layer_formulas_match_the_python_copy pins
+    the TS side so the two cannot drift apart silently."""
+    revenue, net = {}, {}
+    for q in TRENDS:
+        if q["quarter"] not in quarters:
+            continue
+        for c in q["channels"]:
+            name = c["channel_name"]
+            revenue[name] = revenue.get(name, 0) + c["revenue"]
+            net[name] = net.get(name, 0) + c["contribution"] - c["promo"] - c["overhead"]
+    return revenue, net
+
+
+def _cy2025_margins():
+    revenue, net = _net_by_channel(CY2025)
+    return {n: net[n] / revenue[n] * 100 for n in revenue}
+
+
+def test_layer_formulas_match_the_python_copy():
+    assert "{ id: 0, label: 'Revenue', subtitle: '', channels: layerChannels(d => d.revenue) }" in METRICS_TS, \
+        "synthesizeFromTrends layer 0 changed; update _net_by_channel"
+    assert "layerChannels(d => d.contribution - d.promo - d.overhead)" in METRICS_TS, \
+        "synthesizeFromTrends layer 4 changed; update _net_by_channel"
+
+
+def test_hero_synthesizes_from_the_cy2025_quarters():
+    import re
+    quarters = re.search(r"CY2025_QUARTERS = \[([^\]]*)\]", HERO)
+    assert quarters, "hero no longer names its CY2025 quarters"
+    got = re.findall(r"'([^']+)'", quarters.group(1))
+    assert got == CY2025, f"expected {CY2025}, got {got}"
+    assert "synthesizeFromTrends(trends as TrendQuarter[], CY2025_QUARTERS)" in HERO, \
+        "hero margin and revenue no longer come from the CY2025 synthesis"
+
+
+def test_hero_no_longer_reads_the_three_year_average():
+    assert "layers.json" not in HERO, "hero margin is back on the 3-year average"
+
+
+def test_hero_revenue_is_computed_not_typed():
+    import re
+    assert "{revenueLabel}" in HERO, "hero no longer prints the computed revenue label"
+    typed = re.findall(r"\$\s?\d[\d,.]*\s?(?:M|million)?", HERO)
+    assert not typed, f"hero revenue is hardcoded again: {typed}"
+
+
+def test_every_cy2025_quarter_has_all_ten_channels():
+    for label in CY2025:
+        quarter = next((q for q in TRENDS if q["quarter"] == label), None)
+        assert quarter, f"{label} missing from trends.json"
+        assert len(quarter["channels"]) == 10, f"{label}: {len(quarter['channels'])} channels"
+
+
+def test_trend_synthesis_matches_layers_json_over_the_full_range():
+    # Guards the field choice: the trends-based layer 4 equals layers.json's
+    # layer 4. layers.json divides the full corpus by 3, and that corpus is all
+    # 13 quarters, Q1 2023 through the Q1 2026 stub, so sum every quarter here.
+    revenue, net = _net_by_channel([q["quarter"] for q in TRENDS])
+    for name in revenue:
+        assert round(revenue[name] / 3, 2) == round(_value(0, name), 2), name
+        assert abs(net[name] / 3 - _value(4, name)) < 0.05, name
+
+
+def test_cy2025_margin_range_is_44_6_to_55_9():
+    margins = _cy2025_margins()
+    got = f"{min(margins.values()):.1f}% to {max(margins.values()):.1f}%"
+    assert got == "44.6% to 55.9%", f"expected 44.6% to 55.9%, got {got}"
+
+
+def test_cy2025_revenue_label_is_25_3m():
+    revenue, _ = _net_by_channel(CY2025)
+    got = f"~${sum(revenue.values()) / 1e6:.1f}M"
+    assert got == "~$25.3M", f"expected ~$25.3M, got {got}"
+
+
+def test_distributors_hold_the_three_lowest_cy2025_margins():
+    # Backs the hero's "distribution ... lands at the bottom".
+    margins = _cy2025_margins()
+    bottom = sorted(margins, key=margins.get)[:3]
+    types = {c["channel_name"]: c["channel_type"] for c in TRENDS[0]["channels"]}
+    assert all(types[n] == "distributor" for n in bottom), f"three lowest: {bottom}"
+
+
 def test_method_note_states_recorded_hours_and_data_copy():
     assert METHOD["recorded_dispute_hours_3yr"] > METHOD["assumed_dispute_hours_3yr"]
     assert METHOD["assumed_dispute_hours_3yr"] == 5142.0  # 3,428 chargebacks x 1.5 h

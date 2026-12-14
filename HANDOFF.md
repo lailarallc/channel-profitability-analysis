@@ -302,3 +302,34 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Owner edits three posts, the work page and the five "trade spend is not yet in the data" lines, then says "push". Tracked open items: split the -0.19 pt residual; source disputes_filed; run fetch_r_inputs against the DB when a credentialed session exists; capital Ch3 on phone - "$5.0M" axis label overlaps "Contribution Dollars ->" and waterfall labels are tiny (pre-existing).
 
 ---
+
+## 2026-12-11 — /improve batch pass
+
+**Started from:** /improve overdue since 2026-10-21. Fresh worktree from origin/main (fdc4e13).
+
+**Did:** generate_json.py: a failed connect or query prints its cause before the snapshot fallback (cac50ea; tests/test_generate_json_fallback.py, 3 tests). PLAN Goal's retired $25.6M replaced; improvement arc and history entry added. Offline generate_json run leaves src/data unchanged.
+
+**State:** Branch `claude/improve-2026-12-11`, worktree `C:/Users/mssha/projects/published/channel-profitability-analysis-improve-2026-12-11`. Local commits only, not pushed or merged. Tests 43 passed (baseline 40). Drift gate clean. Site not rebuilt (no frontend change).
+
+**Needs you:**
+- Allow generate_json to authenticate with POSTGRES_PASSWORD? Backed out pending your call; prod_guard still runs first. (cac50ea passed it; the backfill review reverted that part. DECISIONS 2026-12-11.)
+- Hero copy pairs a 3-year-average margin range (44.6% to 55.5%) with "~$25.3M combined invoiced revenue (CY2025)". Both figures are correct for their labels; say whether to align the basis.
+- Redesign arc in PLAN: five gates and the DoD are unchecked though v2.0 shipped. Close it, or keep the gates open?
+- Dead MDX (8 files) and three unrendered chart components: delete after your wording review, or keep?
+- npm audit: 19 advisories (1 critical in astro <=7.4.6). The fix is an Astro major upgrade; approve a dedicated upgrade pass.
+
+**Code review (2026-12-11, ce-code-review backfill):** POSTGRES_PASSWORD passing from cac50ea backed out (01dc685, Needs you above); fallback warning now masks env credentials (b16e8a2); comment fix (77f5618). 1 P2 + 2 P3 fixed; tests 43 -> 46 passed.
+
+**Next:** Review and merge `claude/improve-2026-12-11`. Next /improve 2027-01-08.
+
+---
+
+## 2026-12-12 — NEEDS-YOU items #11, #17, #26, #45, #46
+
+- 2026-12-12 #11 DONE (2978d6c): hero margin range now CY2025 (trends.json Q1-Q4 2025, layer 4 over layer 0), next to the CY2025 revenue it describes; revenue label computed, not typed. Range 44.6% to 55.5% -> 44.6% to 55.9%; ~$25.3M unchanged. 3 tests added.
+- 2026-12-12 #17 no change: POSTGRES_PASSWORD stays backed out (owner rec: dedicated read-only login via PGPASSWORD/.pgpass for live refreshes).
+- 2026-12-12 #26 DONE on its own branch `claude/astro-7-2026-12-12` (worktree `channel-profitability-analysis-astro-7-2026-12-12`, 50a20ca): Astro 7.5.1, @astrojs/react 7.1.10, @astrojs/mdx 8.2.0. npm audit 23 -> 11, 0 critical. Leftover: delete `src/content/config.ts` (now a pointer comment).
+- 2026-12-12 #45 DONE (858979a): redesign arc closed in PLAN; five gates closed without check.
+- 2026-12-12 #46 held: dead MDX and three unused components untouched.
+
+---
