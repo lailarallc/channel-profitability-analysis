@@ -20,7 +20,7 @@ Tier: Heavy
 
 ## Stack and tools
 
-- **Framework:** Astro 5.9 (static site with React islands)
+- **Framework:** Astro 7.5 (static site with React islands)
 - **Charts:** D3 v7 + React 19
 - **Content:** MDX narrative sections
 - **Data pipeline:** Python (`scripts/generate_json.py`) → JSON → MDX → React/D3
