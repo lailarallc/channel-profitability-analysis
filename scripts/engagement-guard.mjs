@@ -8,7 +8,15 @@ let blocked = null;
 for (const f of ["engagement.yml", "engagement.yaml"]) {
   if (existsSync(f)) {
     const txt = readFileSync(f, "utf8");
-    if (/^\s*demo:\s*true\s*$/m.test(txt)) continue; // demo config -> safe
+    // Demo only when there is exactly one top-level `demo:` line, it says `true`, and the
+    // file is a single YAML document. Duplicate keys or extra documents block.
+    const demoLines = txt.match(/^demo:.*$/gm) || [];
+    if (
+      demoLines.length === 1 &&
+      /^demo: *true[ \t]*$/.test(demoLines[0]) &&
+      !/^(---|\.\.\.)/m.test(txt)
+    )
+      continue; // demo config -> safe
     blocked = f;
     break;
   }
