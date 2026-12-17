@@ -50,6 +50,7 @@ credentials.*
 
 # Security - secret leak prevention
 .env.*
+!.env.example
 secrets.*
 
 # --- lailara engagement scaffold ---
