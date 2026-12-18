@@ -345,3 +345,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-18 18:21
+
+**What changed:** Tests no longer read the local .env (shared fixture in tests/conftest.py), PR #18.
+
+**Why:** Since 2026-12-17 the scripts load .env for unset variables; in a folder that has one, one test failed.
+
+**State:** Same test result with and without a .env; CI on main is green. CI runs these tests but has no .env, so it stayed green. No script or CI file changed.
+
+**Next:** Nothing open from this change.
+
+---
