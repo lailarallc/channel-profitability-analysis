@@ -136,3 +136,8 @@ This preserves the history of why something is the way it is.
 - **Decision:** On `claude/astro-7-2026-12-12`, the collection config moved to src/content.config.ts (Astro 7 throws LegacyContentConfigError otherwise). src/content/config.ts is reduced to a comment, not deleted.
 - **Why:** The 2026-12-12 brief forbids deleting files. Astro reads src/content.config.ts first and ignores the old path, so the build is unaffected.
 - **Needs you:** delete src/content/config.ts after merging the Astro 7 branch. The wrangler chain (5 high advisories) is a separate upgrade.
+
+### 2026-12-20 — svgo's css-what advisories are left open; the build never runs svgo (OPEN-ITEMS #37)
+- **Decision:** `npm audit fix` within ranges (wrangler 4.176, esbuild 0.28.2, astro 7.5.2): 11 findings to 5. The 5 left are one chain: astro -> svgo 4.1.0 -> css-what 7 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, moderate).
+- **Why:** Astro imports svgo only when an SVG optimizer is set in astro.config.mjs, and none is. svgo 4.1.0 is the latest and requires css-what ^7, so no in-range fix exists; overriding to css-what 8 would put a major version under svgo for no reachable gain. The built dist/ is byte-identical before and after this change.
+- **Do not:** enable Astro's SVG optimizer while svgo still pins css-what 7. Re-run `npm audit --omit=dev` when svgo releases a version on css-what 8.
