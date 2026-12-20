@@ -357,3 +357,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-20 16:18
+
+**What changed:** npm audit 11 findings to 5, lockfile only (PR #20, d5880b8)
+
+**Why:** OPEN-ITEMS #37. The 5 left are astro to svgo to css-what 7, unreachable and with no upstream fix (DECISIONS 2026-12-20).
+
+**State:** Deployed. Built dist is byte-identical; live home page matches the build apart from the Cloudflare challenge script.
+
+**Next:** Re-run npm audit --omit=dev when svgo moves to css-what 8.
+
+---
