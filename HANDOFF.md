@@ -381,3 +381,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Optional: drop @astrojs/mdx at the next dependency pass.
 
 ---
+
+## 2026-12-20 21:17
+
+**What changed:** Legacy MDX pages and their components removed (OPEN-ITEMS 10), twice over
+
+**Why:** Owner ruling 10. Two sessions did it at once: #23 (b275173) and #22 (92a9fda) both landed; #22 merged as a no-op after #23.
+
+**State:** Main holds none of the removed files; build and 55 tests pass; live channels.lailarallc.com returns 200 with no console errors.
+
+**Next:** Nothing open from this ruling.
+
+---
