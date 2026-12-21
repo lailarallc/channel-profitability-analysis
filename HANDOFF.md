@@ -393,3 +393,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Nothing open from this ruling.
 
 ---
+
+## 2026-12-21 13:11
+
+**What changed:** css-what 8.1.0, a build-time package Astro brings in; read-only workflow tokens.
+
+**Why:** OPEN-ITEMS #75: Dependabot and code-scan alerts.
+
+**State:** npm audit finds 0. The built page matches the live one pixel for pixel at 1440 and 375, and 55 tests pass.
+
+**Next:** Nothing open from this change.
+
+---
