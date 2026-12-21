@@ -141,3 +141,7 @@ This preserves the history of why something is the way it is.
 - **Decision:** `npm audit fix` within ranges (wrangler 4.176, esbuild 0.28.2, astro 7.5.2): 11 findings to 5. The 5 left are one chain: astro -> svgo 4.1.0 -> css-what 7 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, moderate).
 - **Why:** Astro imports svgo only when an SVG optimizer is set in astro.config.mjs, and none is. svgo 4.1.0 is the latest and requires css-what ^7, so no in-range fix exists; overriding to css-what 8 would put a major version under svgo for no reachable gain. The built dist/ is byte-identical before and after this change.
 - **Do not:** enable Astro's SVG optimizer while svgo still pins css-what 7. Re-run `npm audit --omit=dev` when svgo releases a version on css-what 8.
+
+## 2026-12-20 — Dead narrative MDX and three unused chart components deleted
+
+Owner ruling (OPEN-ITEMS #10). Deleted the 8 src/content/narrative/*.mdx files (never rendered), TrendChart, ChannelChart and CalloutCard (used only by those MDX files), src/content.config.ts (it defined only that collection) and the legacy src/content/config.ts pointer. The built dist/ is byte-identical to main's. tests/test_prose_data.py stays: it checks the JSON data against fixed figures and never read the MDX. The @astrojs/mdx integration is now unused but left installed.
