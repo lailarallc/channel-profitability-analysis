@@ -369,3 +369,15 @@ FAILURES.md. Project brief exists in Downloads as reference.
 **Next:** Re-run npm audit --omit=dev when svgo moves to css-what 8.
 
 ---
+
+## 2026-12-20 20:41
+
+**What changed:** Deleted the 8 unrendered MDX files and TrendChart/ChannelChart/CalloutCard (PR #23, b275173)
+
+**Why:** OPEN-ITEMS #10 owner ruling.
+
+**State:** Built dist identical to main's; 55 tests pass; deploy green; channels.lailarallc.com 200. @astrojs/mdx now unused, still installed.
+
+**Next:** Optional: drop @astrojs/mdx at the next dependency pass.
+
+---
