@@ -99,6 +99,14 @@ Each entry:
 - **Calls made by Claude, for review:** refresh_data.py carries the DTC rows of DEDUCTIONS and QUARTERLY_DEDUCTIONS forward rather than fetching DTC costs, so a refresh cannot drop them; the all-channel recorded-hours figure comes from the earlier pull because the 2026-06-30 copy holds retailer hours only.
 - **Do not:** Do not type a margin figure into page copy; read it from the generated JSON. Do not subtract net-of-recovery deductions without the owner's ruling.
 
+### 2026-12-24 — Trade is never counted twice (Claude, for owner review)
+
+**Decision:** The refresh leaves out billbacks the platform marks as inside the trade allowance.
+
+**Why:** In the rebuilt world a promo billback is one part of its payment's trade allowance (platform U11, ruling 20261223-2316), so adding the two counts trade twice. Today's production still has billbacks on top of the allowance, so today's figures must not move. The code reads the platform's own flag, `int_all_deductions.inside_trade_allowance`, through `to_jsonb`: missing or false, every row counts as before; true, the row is left out. No switch to remember on go-live day.
+
+**Scope:** Deductions by type and by quarter in `scripts/refresh_data.py`. Dispute counts keep every dispute, as the canon does.
+
 ---
 
 ## Reversed / Superseded

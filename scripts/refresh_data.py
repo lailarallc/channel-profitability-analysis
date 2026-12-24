@@ -23,6 +23,15 @@ TEST_SCRIPT = ROOT / "tests" / "test_prose_data.py"
 
 APP = "cinderhaven-db"
 
+# A promo billback the platform marks inside_trade_allowance is a part of its
+# payment's trade allowance, so it is never added to trade (platform U11, ruling
+# 20261223-2316). to_jsonb reads the flag as NULL on a database built before the
+# column, where every row counts as it did.
+NOT_INSIDE_TRADE = """fd.deduction_id NOT IN (
+    SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+    WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+)"""
+
 
 def run_sql(sql):
     """Run SQL against cinderhaven-db via flyctl stdin pipe."""
@@ -93,7 +102,7 @@ SELECT channel, revenue FROM (
 
 def fetch_deductions():
     """Fetch deductions by channel and type (retailer + distributor)."""
-    sql = """
+    sql = f"""
 SELECT channel, deduction_type, event_count, total_amount FROM (
     SELECT dr.retailer_name AS channel,
            fd.deduction_type,
@@ -101,6 +110,7 @@ SELECT channel, deduction_type, event_count, total_amount FROM (
            ROUND(SUM(fd.deduction_amount)::numeric, 2) AS total_amount
     FROM public_marts.fct_retailer_deductions fd
     JOIN public_marts.dim_retailers dr ON dr.retailer_id = fd.retailer_id
+    WHERE {NOT_INSIDE_TRADE}
     GROUP BY dr.retailer_name, fd.deduction_type
     UNION ALL
     SELECT dd.distributor_name AS channel,
@@ -109,6 +119,7 @@ SELECT channel, deduction_type, event_count, total_amount FROM (
            ROUND(SUM(fd.deduction_amount)::numeric, 2) AS total_amount
     FROM public_marts.fct_distributor_deductions fd
     JOIN public_marts.dim_distributors dd ON dd.distributor_id = fd.distributor_id
+    WHERE {NOT_INSIDE_TRADE}
     GROUP BY dd.distributor_name, fd.deduction_type
 ) combined ORDER BY channel, total_amount DESC;
 """
@@ -198,13 +209,14 @@ SELECT q, channel, revenue FROM (
         except (ValueError, KeyError):
             continue
 
-    ded_sql = """
+    ded_sql = f"""
 SELECT q, channel, deductions FROM (
     SELECT DATE_TRUNC('quarter', fd.deduction_date)::date AS q,
            dr.retailer_name AS channel,
            ROUND(SUM(fd.deduction_amount)::numeric, 2) AS deductions
     FROM public_marts.fct_retailer_deductions fd
     JOIN public_marts.dim_retailers dr ON dr.retailer_id = fd.retailer_id
+    WHERE {NOT_INSIDE_TRADE}
     GROUP BY q, dr.retailer_name
     UNION ALL
     SELECT DATE_TRUNC('quarter', fd.deduction_date)::date AS q,
@@ -212,6 +224,7 @@ SELECT q, channel, deductions FROM (
            ROUND(SUM(fd.deduction_amount)::numeric, 2) AS deductions
     FROM public_marts.fct_distributor_deductions fd
     JOIN public_marts.dim_distributors dd ON dd.distributor_id = fd.distributor_id
+    WHERE {NOT_INSIDE_TRADE}
     GROUP BY q, dd.distributor_name
 ) combined ORDER BY q, channel;
 """
