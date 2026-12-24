@@ -1,7 +1,6 @@
 """The prod guard sits in front of the Postgres read in scripts/generate_json.py.
 
-_pg_connect() reads DATABASE_URL, or localhost:5432 when POSTGRES_PASSWORD is
-set -- a `fly proxy` tunnel to production when one is open. These tests fake
+_pg_connect() reads DATABASE_URL -- a `fly proxy` tunnel to production when one is open. These tests fake
 a flyctl listener and assert nothing connects. psycopg2 is stubbed so this
 runs in CI, where only pytest is installed.
 """
@@ -40,9 +39,8 @@ def test_database_url_refuses_fly_tunnel(gen, monkeypatch):
     assert gen.seen == [5432]
 
 
-def test_password_fallback_refuses_fly_tunnel(gen, monkeypatch):
+def test_a_password_without_a_url_reaches_no_port(gen, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("POSTGRES_PASSWORD", "x")
-    with pytest.raises(prod_guard.ProdDatabaseError):
-        gen.fetch_live_channel_data()
-    assert gen.seen == [5432]
+    assert gen.fetch_live_channel_data() == (None, None)
+    assert gen.seen == []

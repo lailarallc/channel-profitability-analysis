@@ -311,14 +311,10 @@ def _pg_connect():
     if not _HAS_PG:
         return None
     dsn = os.environ.get("DATABASE_URL")
-    if not dsn:
-        pw = os.environ.get("POSTGRES_PASSWORD")
-        if not pw:
-            return None
-        # POSTGRES_PASSWORD is deliberately NOT passed to psycopg2, so this
-        # connect succeeds only if libpq finds credentials elsewhere (PGPASSWORD,
-        # pgpass, trust auth). Passing it is the owner's call: DECISIONS 2026-12-11.
-        dsn = "postgresql://postgres@localhost:5432/cinderhaven"
+    if not dsn:  # no login is guessed: the snapshot is used
+        if os.environ.get("POSTGRES_PASSWORD"):
+            _warn_fallback("connect", RuntimeError("DATABASE_URL is not set"))
+        return None
     prod_guard.check(dsn)  # refuses a fly tunnel to production
     try:
         return psycopg2.connect(dsn)
