@@ -342,15 +342,19 @@ def _secrets_in_env():
     return sorted({s for s in found if s}, key=len, reverse=True)
 
 
-def _warn_fallback(stage, err):
-    """Say why the live read failed. libpq parse errors can quote part of the
-    DSN, so any credential from the environment is masked before printing."""
+def _describe(err):
+    """The error's class and first line. libpq parse errors can quote part of the
+    DSN, so any credential from the environment is masked."""
     msg = str(err).strip()
     first_line = msg.splitlines()[0] if msg else ""
     for secret in _secrets_in_env():
         first_line = first_line.replace(secret, "***")
-    detail = f"{type(err).__name__}: {first_line}" if first_line else type(err).__name__
-    print(f"Postgres {stage} failed ({detail}); falling back to the snapshot.",
+    return f"{type(err).__name__}: {first_line}" if first_line else type(err).__name__
+
+
+def _warn_fallback(stage, err):
+    """Say why the live read failed."""
+    print(f"Postgres {stage} failed ({_describe(err)}); falling back to the snapshot.",
           file=sys.stderr)
 
 

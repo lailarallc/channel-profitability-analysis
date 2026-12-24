@@ -2,26 +2,30 @@
 
 Usage: python scripts/refresh_data.py
 
-Connects to cinderhaven-db on Fly.io via flyctl, extracts data,
+Reads Postgres as this project's own read-only login (DATABASE_URL), extracts data,
 updates generate_json.py constants, regenerates all JSON files, and runs the
 prose validation test. Reports any data drift.
 
-Requires: flyctl authenticated and on PATH.
+Requires: psycopg2, DATABASE_URL in this repo's .env, and a connection open at its
+address (`flyctl proxy 5432:5432 -a cinderhaven-db` for production, with
+ALLOW_PROD_DB=1). No other login is tried.
 """
 import ast
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+import generate_json  # loads the repo's .env
+import prod_guard
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 GENERATE_SCRIPT = SCRIPTS / "generate_json.py"
 DATA_DIR = ROOT / "src" / "data"
 TEST_SCRIPT = ROOT / "tests" / "test_prose_data.py"
-
-APP = "cinderhaven-db"
 
 # A promo billback the platform marks inside_trade_allowance is a part of its
 # payment's trade allowance, so it is never added to trade (platform U11, ruling
@@ -33,46 +37,35 @@ NOT_INSIDE_TRADE = """fd.deduction_id NOT IN (
 )"""
 
 
-def run_sql(sql):
-    """Run SQL against cinderhaven-db via flyctl stdin pipe."""
-    cmd = ["flyctl", "postgres", "connect", "-a", APP]
-    full_sql = "\\pset pager off\n\\pset footer off\n\\c cinderhaven\n" + sql
-    result = subprocess.run(
-        cmd, input=full_sql, capture_output=True, text=True, timeout=120
-    )
-    if result.returncode != 0:
-        print(f"ERROR: flyctl failed:\n{result.stderr}", file=sys.stderr)
-        sys.exit(1)
-    return result.stdout
+_conn = None
 
 
-def parse_table(output):
-    """Parse psql tabular output into list of dicts."""
-    lines = output.strip().split("\n")
-    data_lines = []
-    headers = None
-    for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("Pager") or stripped.startswith("You are now"):
-            continue
-        if set(stripped) <= {"-", "+", " "}:
-            continue
-        if stripped.startswith("(") and stripped.endswith("rows)"):
-            continue
-        if "\x1b" in line or "[?" in line:
-            clean = re.sub(r'\x1b\[[^a-zA-Z]*[a-zA-Z]|\[\?[0-9]+[hl]', '', line).strip()
-            if not clean or set(clean) <= {"-", "+", " "}:
-                continue
-            stripped = clean
-        if "|" not in stripped:
-            continue
-        if headers is None:
-            headers = [h.strip() for h in stripped.split("|")]
-        else:
-            values = [v.strip() for v in stripped.split("|")]
-            if len(values) == len(headers):
-                data_lines.append(dict(zip(headers, values)))
-    return data_lines
+def _connect():
+    """One read-only connection as the login in DATABASE_URL. No other login is tried."""
+    global _conn
+    if _conn is None:
+        dsn = os.environ.get("DATABASE_URL")
+        if not dsn:
+            sys.exit("ERROR: DATABASE_URL is not set. Put this project's own login in .env; no login is guessed.")
+        try:
+            prod_guard.check(dsn)
+        except prod_guard.ProdDatabaseError as e:
+            sys.exit(f"ERROR: {e}")
+        import psycopg2
+        try:
+            _conn = psycopg2.connect(dsn)
+        except psycopg2.Error as e:
+            sys.exit(f"ERROR: could not connect ({generate_json._describe(e)})")
+        _conn.set_session(readonly=True)
+    return _conn
+
+
+def query(sql):
+    """Run SQL and return a list of dicts, every value as text ("" for NULL)."""
+    with _connect().cursor() as cur:
+        cur.execute(sql)
+        cols = [d[0] for d in cur.description]
+        return [{c: "" if v is None else str(v) for c, v in zip(cols, row)} for row in cur.fetchall()]
 
 
 def fetch_revenue():
@@ -96,7 +89,7 @@ SELECT channel, revenue FROM (
     FROM public_marts.fct_dtc_orders fo
 ) combined ORDER BY revenue DESC;
 """
-    rows = parse_table(run_sql(sql))
+    rows = query(sql)
     return {r["channel"]: float(r["revenue"]) for r in rows if r.get("channel")}
 
 
@@ -123,7 +116,7 @@ SELECT channel, deduction_type, event_count, total_amount FROM (
     GROUP BY dd.distributor_name, fd.deduction_type
 ) combined ORDER BY channel, total_amount DESC;
 """
-    rows = parse_table(run_sql(sql))
+    rows = query(sql)
     result = {}
     for r in rows:
         try:
@@ -162,7 +155,7 @@ SELECT channel, disputes, events FROM (
     GROUP BY dd.distributor_name
 ) combined ORDER BY disputes DESC;
 """
-    rows = parse_table(run_sql(sql))
+    rows = query(sql)
     result = {}
     for r in rows:
         try:
@@ -200,7 +193,7 @@ SELECT q, channel, revenue FROM (
     GROUP BY q
 ) combined ORDER BY q, channel;
 """
-    rev_rows = parse_table(run_sql(rev_sql))
+    rev_rows = query(rev_sql)
     quarterly_rev = {}
     for r in rev_rows:
         try:
@@ -228,7 +221,7 @@ SELECT q, channel, deductions FROM (
     GROUP BY q, dd.distributor_name
 ) combined ORDER BY q, channel;
 """
-    ded_rows = parse_table(run_sql(ded_sql))
+    ded_rows = query(ded_sql)
     quarterly_ded = {}
     for r in ded_rows:
         try:
@@ -246,11 +239,11 @@ def fetch_r_inputs():
     Same sources as generate_json.fetch_live_channel_data: fct_promotions,
     fct_chargebacks, stg_distributor_chargebacks, fct_dtc_chargebacks.
     """
-    promo_rows = parse_table(run_sql("""
+    promo_rows = query("""
 SELECT retailer AS channel, ROUND(SUM(promo_cost)::numeric, 2) AS promo
 FROM public_marts.fct_promotions GROUP BY retailer;
-"""))
-    cb_rows = parse_table(run_sql("""
+""")
+    cb_rows = query("""
 SELECT channel, chargebacks FROM (
     SELECT retailer AS channel, COUNT(*)::int AS chargebacks
     FROM public_marts.fct_chargebacks GROUP BY retailer
@@ -263,17 +256,17 @@ SELECT channel, chargebacks FROM (
     SELECT 'DTC' AS channel, COUNT(*)::int AS chargebacks
     FROM public_marts.fct_dtc_chargebacks
 ) combined;
-"""))
-    qpromo_rows = parse_table(run_sql("""
+""")
+    qpromo_rows = query("""
 SELECT DATE_TRUNC('quarter', start_week)::date AS q, retailer AS channel,
        ROUND(SUM(promo_cost)::numeric, 2) AS promo
 FROM public_marts.fct_promotions GROUP BY q, retailer ORDER BY q, retailer;
-"""))
-    qcb_rows = parse_table(run_sql("""
+""")
+    qcb_rows = query("""
 SELECT DATE_TRUNC('quarter', month)::date AS q, retailer AS channel,
        COUNT(*)::int AS chargebacks
 FROM public_marts.fct_chargebacks GROUP BY q, retailer ORDER BY q, retailer;
-"""))
+""")
     out = {"promo": {}, "chargebacks": {}, "quarterly_promo": {}, "quarterly_chargebacks": {}}
     for r in promo_rows:
         out["promo"][r["channel"]] = float(r["promo"])
@@ -447,7 +440,7 @@ def main():
     print("[2/6] Querying revenue from cinderhaven-db...")
     revenue = fetch_revenue()
     if not revenue:
-        print("ERROR: No revenue data returned. Check flyctl auth.", file=sys.stderr)
+        print("ERROR: No revenue data returned.", file=sys.stderr)
         sys.exit(1)
     print(f"  Found {len(revenue)} channels, total ${sum(revenue.values()):,.0f}")
 

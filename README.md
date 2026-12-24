@@ -46,9 +46,17 @@ Postgres (SSOT) → scripts/generate_json.py → src/data/*.json → MDX → Rea
 ```
 
 ```bash
-python scripts/refresh_data.py     # refresh from DB (requires flyctl authenticated)
+python scripts/refresh_data.py     # refresh from DB (see below)
 python scripts/generate_json.py    # regenerate JSON from snapshot constants (no DB needed)
 ```
+
+The refresh signs in with this project's own read-only login, `DATABASE_URL` in `.env`. To refresh from production, open the connection in one terminal:
+
+```bash
+flyctl proxy 5432:5432 -a cinderhaven-db
+```
+
+and run the refresh in another with `ALLOW_PROD_DB=1` set for that run. Without it, the script refuses to read production.
 
 ## Tech stack
 
