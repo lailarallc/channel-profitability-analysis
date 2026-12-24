@@ -19,7 +19,7 @@ def _refresh():
 
 def test_deductions_by_type_and_by_quarter_leave_them_out(monkeypatch):
     mod, sent = _refresh(), []
-    monkeypatch.setattr(mod, "run_sql", lambda sql: sent.append(sql) or "")
+    monkeypatch.setattr(mod, "query", lambda sql: sent.append(sql) or [])
     mod.fetch_deductions()
     mod.fetch_quarterly_data()
     reads = [s for s in sent if "fd.deduction_amount" in s]

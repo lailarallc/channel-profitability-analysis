@@ -153,3 +153,9 @@ This preserves the history of why something is the way it is.
 ## 2026-12-20 — Dead narrative MDX and three unused chart components deleted
 
 Owner ruling (OPEN-ITEMS #10). Deleted the 8 src/content/narrative/*.mdx files (never rendered), TrendChart, ChannelChart and CalloutCard (used only by those MDX files), src/content.config.ts (it defined only that collection) and the legacy src/content/config.ts pointer. The built dist/ is byte-identical to main's. tests/test_prose_data.py stays: it checks the JSON data against fixed figures and never read the MDX. The @astrojs/mdx integration is now unused but left installed.
+
+## 2026-12-24 — refresh_data.py signs in as this project's own login (owner)
+
+`flyctl postgres connect` with no user named signs in as `postgres`, the administrator. The refresh now reads `DATABASE_URL` from `.env`, this project's own read-only login, on a read-only connection. This replaces the piped-SQL route in the 2026-05-17 entry; the embedded constants stay.
+
+**Do not:** bring back `flyctl postgres connect`, or fall back to any other login when `DATABASE_URL` is missing.
