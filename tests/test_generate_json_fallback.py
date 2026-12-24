@@ -1,5 +1,5 @@
-"""generate_json.py's live read: the POSTGRES_PASSWORD fallback does not hand
-the password to psycopg2, and a failed connect or query says why before it
+"""generate_json.py's live read: without DATABASE_URL it connects as
+nobody, and a failed connect or query says why before it
 falls back to the snapshot.
 
 No database is touched: prod_guard's listener lookup and psycopg2 are stubbed,
@@ -32,20 +32,18 @@ def gen(monkeypatch):
     return mod
 
 
-def test_password_fallback_does_not_pass_the_password(gen, monkeypatch):
-    # Backed out pending the owner's call (DECISIONS 2026-12-11).
-    calls = []
-    gen.psycopg2 = types.SimpleNamespace(connect=lambda *a, **kw: calls.append((a, kw)) or "conn")
+def test_no_database_url_connects_as_nobody_and_says_so(gen, monkeypatch, capsys):
+    gen.psycopg2 = types.SimpleNamespace(connect=lambda *a, **kw: pytest.fail("connected with a guessed login"))
     monkeypatch.setenv("POSTGRES_PASSWORD", "test-only")
-    assert gen._pg_connect() == "conn"
-    assert calls == [(("postgresql://postgres@localhost:5432/cinderhaven",), {})]
+    assert gen._pg_connect() is None
+    assert "DATABASE_URL is not set" in capsys.readouterr().err
 
 
 def test_connect_failure_is_reported_not_swallowed(gen, monkeypatch, capsys):
     def boom(*a, **kw):
         raise RuntimeError("password authentication failed for user \"postgres\"")
     gen.psycopg2 = types.SimpleNamespace(connect=boom)
-    monkeypatch.setenv("POSTGRES_PASSWORD", "test-only")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost:5432/db")
     assert gen._pg_connect() is None
     err = capsys.readouterr().err
     assert "connect failed" in err and "RuntimeError" in err
@@ -103,7 +101,7 @@ def test_query_failure_is_reported_and_falls_back(gen, monkeypatch, capsys):
         connect=lambda *a, **kw: Conn(),
         extras=types.SimpleNamespace(RealDictCursor=object),
     )
-    monkeypatch.setenv("POSTGRES_PASSWORD", "test-only")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost:5432/db")
     assert gen.fetch_live_channel_data() == (None, None)
     assert "query failed" in capsys.readouterr().err
     assert Conn.closed
