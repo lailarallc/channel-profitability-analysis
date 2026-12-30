@@ -19,7 +19,7 @@ interface ActionCardsProps {
   costcoDeductionRate: number;
 }
 
-const CARD_BG = '#1a1a1a';
+const CARD_BG = '#12231d';
 
 export default function ActionCards({
   retailMarginPct,
