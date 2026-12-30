@@ -138,7 +138,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                 role="row"
                 style={{
                   borderBottom: `1px solid ${CHART_COLORS.gridline}`,
-                  backgroundColor: highlight && m.channel_name === highlight ? '#e4f5f0' : 'transparent',
+                  backgroundColor: highlight && m.channel_name === highlight ? '#e1ede8' : 'transparent',
                 }}
               >
                 <td role="cell" style={{ padding: '8px 12px' }}>
