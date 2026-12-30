@@ -10,31 +10,31 @@
 
 export const PAIRED_PALETTE = {
   chicago: { dark: '#1f2e7a', light: '#8e9ad0' },
-  hk:      { dark: '#0c6552', light: '#6dcdb5' },
-  tokyo:   { dark: '#7e1f34', light: '#e68a9a' },
-  sg:      { dark: '#7a3d10', light: '#f6b97c' },
+  hk:      { dark: '#195947', light: '#91bbaa' },
+  tokyo:   { dark: '#6f1037', light: '#ee91ab' },
+  sg:      { dark: '#024671', light: '#89c4f8' },
   red:     { dark: '#8e0b07', light: '#ee8880' },
 } as const;
 
 export const CATEGORICAL_COLORS: string[] = [
   '#1f2e7a', '#8e9ad0',  // Chicago
-  '#0c6552', '#6dcdb5',  // Hong Kong
-  '#7e1f34', '#e68a9a',  // Tokyo
-  '#7a3d10', '#f6b97c',  // Singapore
+  '#195947', '#91bbaa',  // Hong Kong
+  '#6f1037', '#ee91ab',  // Tokyo
+  '#024671', '#89c4f8',  // Sky
   '#8e0b07', '#ee8880',  // Red
 ];
 
 /* ── Sequential Hong Kong ramp (for graded/ranked series) ────────────── */
 
 export const HK_SEQUENTIAL: string[] = [
-  '#063d32', // HK-5  (darkest = largest)
-  '#0a5c4b', // HK-15
-  '#0e6e5a', // HK-25
-  '#158f75', // HK-35
-  '#1fa282', // HK-45
-  '#35b595', // HK-55
-  '#6dcdb5', // HK-70
-  '#b5e4d8', // HK-85 (lightest = smallest)
+  '#12231d', // HK-5  (darkest = largest)
+  '#134838', // HK-15
+  '#1f6b57', // HK-25
+  '#00775a', // HK-35
+  '#3d8a70', // HK-45
+  '#609d87', // HK-55
+  '#91bbaa', // HK-70
+  '#c1d9cf', // HK-85 (lightest = smallest)
 ];
 
 /** @deprecated Use HK_SEQUENTIAL instead */
@@ -43,9 +43,9 @@ export const TEAL_PALETTE = HK_SEQUENTIAL;
 /* ── Divergent palette (positive / neutral / negative) ───────────────── */
 
 export const DIVERGENT = {
-  positive: '#158f75', // HK-35
+  positive: '#00775a', // HK-35
   neutral:  '#d9d9d9', // London-85
-  negative: '#b82d4a', // Tokyo-40
+  negative: '#b04468', // Tokyo-40
 } as const;
 
 /* ── Semantic chart colors ───────────────────────────────────────────── */
@@ -64,8 +64,8 @@ export const CHART_COLORS = {
 
 export const WATERFALL_COLORS = {
   revenue:    '#1f2e7a', // Chicago-20 — starting bar
-  cost:       '#b82d4a', // Tokyo-40 — subtraction steps
-  net:        '#158f75', // HK-35 — final net bar
+  cost:       '#b04468', // Tokyo-40 — subtraction steps
+  net:        '#00775a', // HK-35 — final net bar
   connector:  '#d9d9d9', // London-85 — connector lines
 } as const;
 
@@ -73,14 +73,14 @@ export const WATERFALL_COLORS = {
 
 export const SEGMENT_COLORS = {
   retailer:    '#1f2e7a', // Chicago-20
-  distributor: '#158f75', // HK-35
-  dtc:         '#ee8a2a', // Singapore-55
+  distributor: '#00775a', // HK-35
+  dtc:         '#3a8fd0', // Sky-55
 } as const;
 
 /* ── Typography tokens (for D3 attrs where CSS vars can't reach) ─────── */
 
 export const FONTS = {
-  serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
+  serif: "'Source Serif 4', Georgia, 'Times New Roman', serif",
   sans:  "'Source Sans 3', 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif",
 } as const;
 
