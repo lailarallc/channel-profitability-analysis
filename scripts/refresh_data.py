@@ -263,7 +263,7 @@ SELECT DATE_TRUNC('quarter', start_week)::date AS q, retailer AS channel,
 FROM public_marts.fct_promotions GROUP BY q, retailer ORDER BY q, retailer;
 """)
     qcb_rows = query("""
-SELECT DATE_TRUNC('quarter', month)::date AS q, retailer AS channel,
+SELECT DATE_TRUNC('quarter', TO_DATE(month, 'YYYY-MM'))::date AS q, retailer AS channel,
        COUNT(*)::int AS chargebacks
 FROM public_marts.fct_chargebacks GROUP BY q, retailer ORDER BY q, retailer;
 """)
