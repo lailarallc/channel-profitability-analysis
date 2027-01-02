@@ -566,7 +566,7 @@ def generate_layers(channel_data):
         })
     layers.append({
         "id": 3, "label": "After Deductions and Fines",
-        "subtitle": "Label fines, pallet fines, late delivery penalties",
+        "subtitle": "Damage, labels, late loads, counts and audit claims",
         "channels": layer3_channels
     })
 

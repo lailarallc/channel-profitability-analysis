@@ -35,11 +35,17 @@ def margin_pct(layers, channel_name):
     return (net / rev) * 100
 
 
-def sum_breakdown_type(layers, layer_id, dtype):
+# The platform renamed these types in its 2027 rebuild; a claim is checked under either name.
+NAMES = {"damaged": ("damaged", "damaged_unsaleables"), "late_delivery": ("late_delivery", "late_otif")}
+
+
+def sum_breakdown_type(layers, layer_id, dtype, channel=None):
     total = 0
     for ch in layers[layer_id]["channels"]:
+        if channel and ch["channel_name"] != channel:
+            continue
         for item in ch.get("breakdown", []):
-            if item.get("type") == dtype:
+            if item.get("type") in NAMES.get(dtype, (dtype,)):
                 total += item["amount"]
     return total
 
@@ -188,20 +194,10 @@ def run_validation():
     r.check("Late delivery ~$10.1K/yr", late_total, 10_069, tolerance=0.03)
 
     kroger_fines = layer_value(layers, 2, "Kroger") - layer_value(layers, 3, "Kroger")
-    kroger_damaged = next(
-        item["amount"] for ch in layers[3]["channels"]
-        if ch["channel_name"] == "Kroger"
-        for item in ch.get("breakdown", [])
-        if item.get("type") == "damaged"
-    )
+    kroger_damaged = sum_breakdown_type(layers, 3, "damaged", "Kroger")
     r.check("Kroger damaged ~$9.5K/yr", kroger_damaged, 9_467, tolerance=0.02)
 
-    dpi_late = next(
-        item["amount"] for ch in layers[3]["channels"]
-        if ch["channel_name"] == "DPI Northwest"
-        for item in ch.get("breakdown", [])
-        if item.get("type") == "late_delivery"
-    )
+    dpi_late = sum_breakdown_type(layers, 3, "late_delivery", "DPI Northwest")
     r.check("DPI NW late delivery ~$1.9K/yr", dpi_late, 1_928, tolerance=0.03)
 
     # --- 05-operational.mdx claims (annual) ---

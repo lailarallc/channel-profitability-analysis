@@ -439,8 +439,11 @@ def main():
     )
     print(result.stdout)
     if result.returncode != 0:
+        if result.stderr:  # the check itself broke, which is not the same as a sentence that no longer holds
+            print("ERROR: the prose check did not finish.")
+            print(result.stderr)
+            sys.exit(1)
         print("WARNING: Prose validation FAILED. MDX prose needs updating.")
-        print(result.stdout)
         sys.exit(1)
 
     print("\n" + "=" * 50)
