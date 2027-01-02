@@ -70,7 +70,10 @@ class TestCinderhavenCanonicalRegression:
     # ------------------------------------------------------------------
 
     def test_total_revenue_matches_canonical(self, channels):
-        """Total gross revenue vs canonical combined_invoiced CY2025, ±2%.
+        """Total gross revenue, an annual average, vs a third of the canon's retailers, distributors and DTC over 36 months, ±2%.
+
+        Those three are this tool's scope. combined_invoiced is the same sum until the data holds small accounts and
+        Amazon, which the page leaves out and says so. One calendar year stands in for the average only while sales are flat.
 
         SSOT: reference/canonical_values.json, vendored from
         MsShawnP/cinderhaven-data-platform@7533264 reference/canonical_values.yml
@@ -80,11 +83,11 @@ class TestCinderhavenCanonicalRegression:
         canon = json.loads(
             (Path(__file__).resolve().parent.parent / "reference" / "canonical_values.json").read_text()
         )
-        target = canon["revenue"]["combined_invoiced"]["cy2025"]
+        target = sum(canon["revenue"][k]["trailing_36m"] for k in ("wholesale_retailer", "wholesale_distributor", "dtc_gross")) / 3
         total = sum(c["gross_revenue"] for c in channels)
         assert abs(total - target) / target < 0.02, (
             f"Total revenue ${total:,.0f} drifted >2% from canonical "
-            f"combined_invoiced cy2025 ${target:,.0f}"
+            f"retailers, distributors and DTC, yearly average ${target:,.0f}"
         )
 
     def test_every_channel_has_positive_revenue(self, channels):
