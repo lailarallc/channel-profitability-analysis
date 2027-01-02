@@ -545,7 +545,7 @@ def generate_layers(channel_data):
         "channels": layer2_channels
     })
 
-    # Layer 3: After Compliance Fines (DTC: returns & chargebacks)
+    # Layer 3: After Deductions and Fines (DTC: returns & chargebacks)
     layer3_channels = []
     for ch in channel_data:
         name = ch["channel_name"]
@@ -565,7 +565,7 @@ def generate_layers(channel_data):
             "breakdown": breakdown
         })
     layers.append({
-        "id": 3, "label": "After Compliance Fines",
+        "id": 3, "label": "After Deductions and Fines",
         "subtitle": "Label fines, pallet fines, late delivery penalties",
         "channels": layer3_channels
     })

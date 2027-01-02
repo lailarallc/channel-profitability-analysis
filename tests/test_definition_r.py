@@ -180,6 +180,7 @@ def test_distributors_hold_the_three_lowest_cy2025_margins():
 def test_method_note_states_recorded_hours_and_data_copy():
     if "trade_allowance" in METHOD:  # a refreshed copy dates itself and carries its own hours
         assert METHOD["recorded_dispute_hours_3yr"] > 0 and METHOD["data_copy_date"] >= "2027-01-01"
+        assert METHOD["assumed_dispute_hours_3yr"] == sum(GEN.CHARGEBACKS.values()) * 1.5
         return
     assert METHOD["recorded_dispute_hours_3yr"] > METHOD["assumed_dispute_hours_3yr"]
     assert METHOD["assumed_dispute_hours_3yr"] == 5142.0  # 3,428 chargebacks x 1.5 h

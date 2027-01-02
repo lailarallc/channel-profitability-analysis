@@ -186,7 +186,7 @@ export default function ChannelView({ channelName, layers, trends, periodLabel, 
           color={WATERFALL_COLORS.cost}
         />
         <BreakdownSection
-          title={channelName === 'DTC' ? 'Returns & Damages' : 'Compliance Fines'}
+          title={channelName === 'DTC' ? 'Returns & Damages' : 'Deductions and Fines'}
           items={summary.fineBreakdown}
           color={WATERFALL_COLORS.cost}
         />
