@@ -109,7 +109,7 @@ def _net_by_channel(quarters):
 
 def _cy2025_margins():
     revenue, net = _net_by_channel(CY2025)
-    return {n: net[n] / revenue[n] * 100 for n in revenue}
+    return {n: net[n] / revenue[n] * 100 for n in revenue if revenue[n] > 0}  # no sales in 2025, no margin
 
 
 def test_layer_formulas_match_the_python_copy():
@@ -127,6 +127,19 @@ def test_hero_synthesizes_from_the_cy2025_quarters():
     assert got == CY2025, f"expected {CY2025}, got {got}"
     assert "synthesizeFromTrends(trends as TrendQuarter[], CY2025_QUARTERS)" in HERO, \
         "hero margin and revenue no longer come from the CY2025 synthesis"
+
+
+def test_a_partner_with_no_sales_is_never_shown_as_zero_percent():
+    """A partner can start late or leave early: its margin over no sales is a gap or "No sales", not NaN% or 0.0%."""
+    import re
+    assert ".filter((c) => c.value > 0)" in HERO and "Across {channelCount}" in HERO
+    chart = (ROOT / "src/components/charts/MarginEvolutionChart.tsx").read_text(encoding="utf-8")
+    assert ".defined(d => d.margin !== null)" in chart and "margin_pct ?? 0" not in chart
+    for path in ("channel/ChannelView", "segment/SegmentView", "landing/LandingView", "charts/MarginTable"):
+        text = (ROOT / "src/components" / f"{path}.tsx").read_text(encoding="utf-8")
+        assert "marginText(" in text, path
+        typed = [t for t in re.findall(r"\{(\w+\.margin\w*)\.toFixed", text) if "BeforeAllowance" not in t]
+        assert not typed, f"{path}: {typed}"
 
 
 def test_hero_no_longer_reads_the_three_year_average():

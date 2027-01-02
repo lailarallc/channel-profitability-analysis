@@ -3,8 +3,7 @@ import {
   computeSegmentSummaries,
   computeChannelSummary,
   buildWaterfallSteps,
-  SEGMENT_DISPLAY,
-} from '../../lib/computeMetrics';
+  SEGMENT_DISPLAY, marginText } from '../../lib/computeMetrics';
 import WaterfallChart from '../charts/WaterfallChart';
 import { SEGMENT_COLORS, FONTS, CHART_COLORS, formatCompact } from '../charts/chartUtils';
 import type { Channel, Layer } from '../../lib/computeMetrics';
@@ -66,7 +65,7 @@ export default function SegmentView({ segmentType, channels, layers, periodLabel
             fontWeight: 700,
             color,
           }}>
-            {segment.marginPct.toFixed(1)}%
+            {marginText(segment.revenue, segment.marginPct)}
           </span>
         </div>
         <p style={{
@@ -173,7 +172,7 @@ export default function SegmentView({ segmentType, channels, layers, periodLabel
                 textAlign: 'right',
                 fontVariantNumeric: 'tabular-nums',
               }}>
-                {ch.marginPct.toFixed(1)}%
+                {marginText(ch.revenue, ch.marginPct)}
               </span>
             </div>
           ))}

@@ -49,7 +49,7 @@ export default function MarginEvolutionChart({ trends, channelFilter, footnote }
     const channels = channelFilter ?? allChannels;
 
     const x = scalePoint<string>().domain(quarters).range([0, innerW]);
-    const allMargins = trends.flatMap(t => t.channels.filter(c => channels.includes(c.channel_name)).map(c => c.margin_pct));
+    const allMargins = trends.flatMap(t => t.channels.filter(c => c.revenue > 0 && channels.includes(c.channel_name)).map(c => c.margin_pct));
     const rawMin = min(allMargins) ?? 40;
     const rawMax = max(allMargins) ?? 90;
     const yMin = Math.floor((rawMin - 1) / 2) * 2;
@@ -89,17 +89,21 @@ export default function MarginEvolutionChart({ trends, channelFilter, footnote }
 
     const singleQuarter = quarters.length === 1;
 
-    const lineFn = d3Line<{ quarter: string; margin: number }>()
+    const lineFn = d3Line<{ quarter: string; margin: number | null }>()
+      .defined(d => d.margin !== null) // no sales that quarter: a gap, never 0%
       .x(d => x(d.quarter)!)
-      .y(d => y(d.margin));
+      .y(d => y(d.margin!));
 
     const labelData: { channel: string; naturalY: number; resolvedY: number; color: string; opacity: number; margin: number }[] = [];
 
     for (const ch of channels) {
       const series = trends.map(t => {
         const c = t.channels.find(tc => tc.channel_name === ch);
-        return { quarter: t.quarter, margin: c?.margin_pct ?? 0 };
+        return { quarter: t.quarter, margin: c && c.revenue > 0 ? c.margin_pct : null };
       });
+
+      const sold = series.filter((s): s is { quarter: string; margin: number } => s.margin !== null);
+      if (sold.length === 0) continue;
 
       const chType = trends[0].channels.find(c => c.channel_name === ch)?.channel_type ?? 'retailer';
       const color = COLOR_MAP[chType] ?? CHART_COLORS.axisText;
@@ -108,7 +112,7 @@ export default function MarginEvolutionChart({ trends, channelFilter, footnote }
       if (singleQuarter) {
         g.append('circle')
           .attr('cx', innerW / 2)
-          .attr('cy', y(series[0].margin))
+          .attr('cy', y(sold[0].margin))
           .attr('r', isolated === ch ? 5 : 4)
           .attr('fill', color)
           .attr('opacity', opacity)
@@ -126,7 +130,7 @@ export default function MarginEvolutionChart({ trends, channelFilter, footnote }
           .on('click', () => setIsolated(prev => prev === ch ? null : ch));
       }
 
-      const last = series[series.length - 1];
+      const last = sold[sold.length - 1];
       labelData.push({
         channel: ch,
         naturalY: y(last.margin),

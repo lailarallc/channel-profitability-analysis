@@ -213,6 +213,9 @@ export interface WaterfallStep {
   runningTotal: number;
 }
 
+/** A margin over no sales is not 0%: a partner that had not started, or has left, says so. */
+export const marginText = (revenue: number, pct: number): string => (revenue > 0 ? `${pct.toFixed(1)}%` : 'No sales');
+
 export const SEGMENT_DISPLAY: Record<string, string> = {
   retailer: 'Retailers',
   distributor: 'Distributors',

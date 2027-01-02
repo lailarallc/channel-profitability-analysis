@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { computeSegmentSummaries, computeChannelSummary, buildWaterfallSteps } from '../../lib/computeMetrics';
+import { computeSegmentSummaries, computeChannelSummary, buildWaterfallSteps, marginText } from '../../lib/computeMetrics';
 import WaterfallChart from '../charts/WaterfallChart';
 import RevenueChart from '../charts/RevenueChart';
 import MarginEvolutionChart from '../charts/MarginEvolutionChart';
@@ -63,7 +63,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
       walmartOverhead: walmartSummary?.disputeOverhead ?? 0,
       walmartChargebacks: walmart?.chargebacks ?? 0,
       costcoMarginPct: costco?.marginPct ?? 0,
-      costcoDeductionRate: costco ? (costco.tradeDeductions / costco.revenue) * 100 : 0,
+      costcoDeductionRate: costco && costco.revenue > 0 ? (costco.tradeDeductions / costco.revenue) * 100 : 0,
     };
   }, [channels, layers]);
 
@@ -150,11 +150,11 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
                   fontWeight: 700,
                   color,
                 }}>
-                  {seg.marginPct.toFixed(1)}%
+                  {marginText(seg.revenue, seg.marginPct)}
                 </span>
               </div>
               <p style={{ fontFamily: FONTS.sans, fontSize: '12px', color: CHART_COLORS.axisText, margin: '0 0 6px' }}>
-                {seg.marginBeforeLabourPct.toFixed(1)}% before assumed dispute labour
+                {marginText(seg.revenue, seg.marginBeforeLabourPct)} before assumed dispute labour
                 {seg.tradeAllowance > 0 && <><br />{seg.marginBeforeAllowancePct.toFixed(1)}% before the trade allowance</>}
               </p>
               <div style={{

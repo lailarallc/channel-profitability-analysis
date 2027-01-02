@@ -30,7 +30,7 @@ def built(request, tmp_path, monkeypatch):
             "quarters": quarters,
             "platform": {"revenue": 90e6, "contribution": 27e6, "before_allowance": 39e6, "recoveries": 1e5,
                          "chargeback_dollars": 2e5, "other_channels": 4e6, "recorded_hours": 900.0}}
-    r_inputs = {"promo": dict(GEN.PROMO_COSTS) if request.param else {}, "quarterly_promo": GEN.QUARTERLY_PROMO if request.param else {},
+    r_inputs = {"promo": {"Walmart": 90_000.0} if request.param else {}, "quarterly_promo": {"2023-01-01": {"Walmart": 90_000.0}} if request.param else {},
                 "chargebacks": GEN.CHARGEBACKS, "quarterly_chargebacks": GEN.QUARTERLY_CHARGEBACKS}
     target = tmp_path / "scripts" / "generate_json.py"
     target.parent.mkdir()

@@ -1,3 +1,4 @@
+import { marginText } from '../../lib/computeMetrics';
 import { useState, useMemo, Fragment } from 'react';
 import { FONTS, CHART_COLORS, SEGMENT_COLORS, formatCompact } from './chartUtils';
 import { channelLabel } from '../../lib/displayLabels';
@@ -49,7 +50,7 @@ export default function MarginTable({ rows, highlight, periodLabel, showBeforeAl
   const [sortAsc, setSortAsc] = useState(false);
 
   const medianMargin = useMemo(() => {
-    const margins = rows.map(r => r.margin_pct).sort((a, b) => a - b);
+    const margins = rows.filter(r => r.revenue > 0).map(r => r.margin_pct).sort((a, b) => a - b);
     if (margins.length === 0) return 0;
     const mid = Math.floor(margins.length / 2);
     return margins.length % 2 !== 0 ? margins[mid] : (margins[mid - 1] + margins[mid]) / 2;
@@ -169,14 +170,14 @@ export default function MarginTable({ rows, highlight, periodLabel, showBeforeAl
                   {formatCompact(m.contribution)}
                 </td>
                 <td role="cell" data-label={COLUMNS[3].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                  {m.margin_before_labour_pct.toFixed(1)}%
+                  {marginText(m.revenue, m.margin_before_labour_pct)}
                 </td>
                 <td role="cell" data-label={COLUMNS[4].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                  {m.margin_pct.toFixed(1)}%
+                  {marginText(m.revenue, m.margin_pct)}
                 </td>
                 {showBeforeAllowance && (
                   <td role="cell" data-label={BEFORE_ALLOWANCE.label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                    {m.margin_before_allowance_pct.toFixed(1)}%
+                    {marginText(m.revenue, m.margin_before_allowance_pct)}
                   </td>
                 )}
                 <td role="cell" data-label={COLUMNS[5].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
