@@ -46,12 +46,18 @@ def _layer_total(layers, i):
     return round(sum(c["value"] for c in layers[i]["channels"]), 2)
 
 
+def test_the_fines_step_takes_something_off(layers):
+    """True on any data: the step is there under its name, and it lowers the total. The name changed on 2027-01-02
+    ("fines" called retailers' audit claims fines); layers.json takes the new one at its next refresh."""
+    assert layers[3]["label"] in ("After Compliance Fines", "After Deductions and Fines")
+    assert _layer_total(layers, 2) > _layer_total(layers, 3)
+
+
 def test_fines_are_subtracted_in_the_waterfall(layers):
     # THE P1: fines must reduce contribution. Layer 3 "After Compliance Fines"
     # sits below layer 2 "After Trade Deductions" by the fines total (~$237K,
     # the audit's ~$249K). If fines "vanish" again, l2 == l3 and this fails.
     assert layers[2]["label"] == "After Trade Deductions"
-    assert layers[3]["label"] == "After Compliance Fines"
     after_deductions = _layer_total(layers, 2)
     after_fines = _layer_total(layers, 3)
     fines = round(after_deductions - after_fines, 2)
