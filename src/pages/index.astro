@@ -2,6 +2,7 @@
 import NarrativeLayout from '../layouts/NarrativeLayout.astro';
 import App from '../components/App';
 import trends from '../data/trends.json';
+import { COUNTS_ALLOWANCE, PROMO_IN_DATA } from '../lib/basis';
 import { synthesizeFromTrends, type TrendQuarter } from '../lib/computeMetrics';
 
 // Hero figures read from the data, all on one basis: calendar 2025 (Q1-Q4
@@ -17,6 +18,13 @@ const margins = contribution.map(
 );
 const pct = (v: number) => `${v.toFixed(1)}%`;
 const marginRange = `${pct(Math.min(...margins))} to ${pct(Math.max(...margins))}`;
+// The same range with the trade allowance added back (layer 2 carries the allowance).
+const allowances = layers.find((l) => l.id === 2)!.channels;
+const beforeAllowance = contribution.map((c) => {
+  const allowance = allowances.find((a) => a.channel_name === c.channel_name)!.trade_allowance ?? 0;
+  return ((c.value + allowance) / revenue.find((r) => r.channel_name === c.channel_name)!.value) * 100;
+});
+const beforeAllowanceRange = `${pct(Math.min(...beforeAllowance))} to ${pct(Math.max(...beforeAllowance))}`;
 const totalRevenue = revenue.reduce((sum, r) => sum + r.value, 0);
 const revenueLabel = `~$${(totalRevenue / 1e6).toFixed(1)}M`;
 ---
@@ -32,10 +40,24 @@ const revenueLabel = `~$${(totalRevenue / 1e6).toFixed(1)}M`;
     disappears. Cinderhaven is a fictional specialty food brand; the figures
     are illustrative.
   </p>
-  <p class="orientation">
-    The data has no promotions after October 2024. Retail margins for 2025 and
-    2026 therefore leave out promotional spend and read higher than they would
-    with it.
-  </p>
+  {COUNTS_ALLOWANCE && (
+    <p class="orientation">
+      The margin counts the trade allowance retailers and distributors take. Before
+      that allowance it ranges from {beforeAllowanceRange}. Cost of goods is the
+      standard manufacturing cost, before inbound freight and overhead.
+    </p>
+  )}
+  {PROMO_IN_DATA ? (
+    <p class="orientation">
+      The data has no promotions after October 2024. Retail margins for 2025 and
+      2026 therefore leave out promotional spend and read higher than they would
+      with it.
+    </p>
+  ) : (
+    <p class="orientation">
+      What promotions cost is not in this data, so retail margins leave it out and
+      read higher than they would with it.
+    </p>
+  )}
   <App client:load />
 </NarrativeLayout>

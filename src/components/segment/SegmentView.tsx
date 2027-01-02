@@ -76,6 +76,7 @@ export default function SegmentView({ segmentType, channels, layers, periodLabel
           margin: '0 0 24px',
         }}>
           {segment.channelCount} {segment.channelCount === 1 ? 'channel' : 'channels'} · {formatCompact(segment.revenue)} revenue · {formatCompact(segment.netContribution)} net contribution
+          {segment.tradeAllowance > 0 && ` · margin ${segment.marginBeforeAllowancePct.toFixed(1)}% before the trade allowance`}
         </p>
 
         <div>

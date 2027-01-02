@@ -16,8 +16,10 @@ import os
 import re
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
+import channel_economics
 import generate_json  # loads the repo's .env
 import prod_guard
 
@@ -66,31 +68,6 @@ def query(sql):
         cur.execute(sql)
         cols = [d[0] for d in cur.description]
         return [{c: "" if v is None else str(v) for c, v in zip(cols, row)} for row in cur.fetchall()]
-
-
-def fetch_revenue():
-    """Fetch total revenue by channel (all dates, no filter)."""
-    sql = """
-SELECT channel, revenue FROM (
-    SELECT dr.retailer_name AS channel,
-           ROUND(SUM(fo.total_value)::numeric, 2) AS revenue
-    FROM public_marts.fct_retailer_orders fo
-    JOIN public_marts.dim_retailers dr ON dr.retailer_id = fo.retailer_id
-    GROUP BY dr.retailer_name
-    UNION ALL
-    SELECT dd.distributor_name AS channel,
-           ROUND(SUM(fo.total_value)::numeric, 2) AS revenue
-    FROM public_marts.fct_distributor_orders fo
-    JOIN public_marts.dim_distributors dd ON dd.distributor_id = fo.distributor_id
-    GROUP BY dd.distributor_name
-    UNION ALL
-    SELECT 'DTC' AS channel,
-           ROUND(SUM(fo.gross_revenue)::numeric, 2) AS revenue
-    FROM public_marts.fct_dtc_orders fo
-) combined ORDER BY revenue DESC;
-"""
-    rows = query(sql)
-    return {r["channel"]: float(r["revenue"]) for r in rows if r.get("channel")}
 
 
 def fetch_deductions():
@@ -169,39 +146,7 @@ SELECT channel, disputes, events FROM (
 
 
 def fetch_quarterly_data():
-    """Fetch quarterly revenue and deductions for trends."""
-    rev_sql = """
-SELECT q, channel, revenue FROM (
-    SELECT DATE_TRUNC('quarter', fo.po_date)::date AS q,
-           dr.retailer_name AS channel,
-           ROUND(SUM(fo.total_value)::numeric, 2) AS revenue
-    FROM public_marts.fct_retailer_orders fo
-    JOIN public_marts.dim_retailers dr ON dr.retailer_id = fo.retailer_id
-    GROUP BY q, dr.retailer_name
-    UNION ALL
-    SELECT DATE_TRUNC('quarter', fo.po_date)::date AS q,
-           dd.distributor_name AS channel,
-           ROUND(SUM(fo.total_value)::numeric, 2) AS revenue
-    FROM public_marts.fct_distributor_orders fo
-    JOIN public_marts.dim_distributors dd ON dd.distributor_id = fo.distributor_id
-    GROUP BY q, dd.distributor_name
-    UNION ALL
-    SELECT DATE_TRUNC('quarter', fo.created_at)::date AS q,
-           'DTC' AS channel,
-           ROUND(SUM(fo.gross_revenue)::numeric, 2) AS revenue
-    FROM public_marts.fct_dtc_orders fo
-    GROUP BY q
-) combined ORDER BY q, channel;
-"""
-    rev_rows = query(rev_sql)
-    quarterly_rev = {}
-    for r in rev_rows:
-        try:
-            q = r["q"]
-            quarterly_rev.setdefault(q, {})[r["channel"]] = float(r["revenue"])
-        except (ValueError, KeyError):
-            continue
-
+    """Fetch quarterly deductions for trends."""
     ded_sql = f"""
 SELECT q, channel, deductions FROM (
     SELECT DATE_TRUNC('quarter', fd.deduction_date)::date AS q,
@@ -230,19 +175,14 @@ SELECT q, channel, deductions FROM (
         except (ValueError, KeyError):
             continue
 
-    return quarterly_rev, quarterly_ded
+    return quarterly_ded
 
 
 def fetch_r_inputs():
-    """Fetch promo spend and chargeback counts, 3-yr and by quarter (definition R).
+    """Fetch chargeback counts, 3-yr and by quarter (definition R). Promotions come from channel_economics.
 
-    Same sources as generate_json.fetch_live_channel_data: fct_promotions,
-    fct_chargebacks, stg_distributor_chargebacks, fct_dtc_chargebacks.
+    Same sources as generate_json.fetch_live_channel_data: fct_chargebacks, stg_distributor_chargebacks, fct_dtc_chargebacks.
     """
-    promo_rows = query("""
-SELECT retailer AS channel, ROUND(SUM(promo_cost)::numeric, 2) AS promo
-FROM public_marts.fct_promotions GROUP BY retailer;
-""")
     cb_rows = query("""
 SELECT channel, chargebacks FROM (
     SELECT retailer AS channel, COUNT(*)::int AS chargebacks
@@ -257,23 +197,14 @@ SELECT channel, chargebacks FROM (
     FROM public_marts.fct_dtc_chargebacks
 ) combined;
 """)
-    qpromo_rows = query("""
-SELECT DATE_TRUNC('quarter', start_week)::date AS q, retailer AS channel,
-       ROUND(SUM(promo_cost)::numeric, 2) AS promo
-FROM public_marts.fct_promotions GROUP BY q, retailer ORDER BY q, retailer;
-""")
     qcb_rows = query("""
 SELECT DATE_TRUNC('quarter', TO_DATE(month, 'YYYY-MM'))::date AS q, retailer AS channel,
        COUNT(*)::int AS chargebacks
 FROM public_marts.fct_chargebacks GROUP BY q, retailer ORDER BY q, retailer;
 """)
-    out = {"promo": {}, "chargebacks": {}, "quarterly_promo": {}, "quarterly_chargebacks": {}}
-    for r in promo_rows:
-        out["promo"][r["channel"]] = float(r["promo"])
+    out = {"chargebacks": {}, "quarterly_chargebacks": {}}
     for r in cb_rows:
         out["chargebacks"][r["channel"]] = int(r["chargebacks"])
-    for r in qpromo_rows:
-        out["quarterly_promo"].setdefault(r["q"], {})[r["channel"]] = float(r["promo"])
     for r in qcb_rows:
         out["quarterly_chargebacks"].setdefault(r["q"], {})[r["channel"]] = int(r["chargebacks"])
     return out
@@ -306,14 +237,30 @@ def _safe_sub(content, pattern, replacement, label, flags=0):
     return new_content
 
 
-def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs):
+def _flat_block(name, data, fmt):
+    return f"{name} = {{\n" + "".join(f'    "{n}": {fmt(v)},\n' for n, v in data.items()) + "}"
+
+
+def economics_blocks(econ):
+    """{constant: new text} for what came with the trade allowance: cost of goods, the allowance and the platform's margin."""
+    channels, quarters = econ["channels"], econ["quarters"]
+    return {
+        "COGS_RATIOS": _flat_block("COGS_RATIOS", {n: c["cogs"] / c["revenue"] for n, c in channels.items()}, lambda v: f"{v:.8f}"),
+        "TRADE_ALLOWANCE": _flat_block("TRADE_ALLOWANCE", {n: c["trade"] for n, c in channels.items()}, lambda v: f"{v:.2f}"),
+        "QUARTERLY_ALLOWANCE": _quarterly_block("QUARTERLY_ALLOWANCE", {q: {n: c["trade"] for n, c in row.items()}
+                                                                        for q, row in quarters.items()}, lambda v: f"{v:.2f}"),
+        "PLATFORM": _flat_block("PLATFORM", econ["platform"], lambda v: f"{v:.2f}"),
+    }
+
+
+def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs, econ=None):
     """Update the constants in generate_json.py with fresh data.
 
     Writes the definition-R inputs (promo, chargebacks, quarterly promo and
-    chargebacks) and never dispute hours. DTC costs (shipping, platform fees,
-    refunds, chargebacks) are not fetched here; the current DTC rows of
+    chargebacks) and never dispute hours. A pull without DTC costs (shipping,
+    platform fees, refunds, chargebacks) keeps the current DTC rows of
     DEDUCTIONS and QUARTERLY_DEDUCTIONS are carried forward so a refresh does
-    not drop them. Creates a .bak backup before writing. Restores on failure.
+    not drop them. With `econ`, the cost ratios, trade allowance and company margin too. Creates a .bak backup before writing. Restores on failure.
     """
     backup_path = GENERATE_SCRIPT.with_suffix(".py.bak")
     original_content = GENERATE_SCRIPT.read_text(encoding="utf-8")
@@ -329,6 +276,11 @@ def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarter
         for q, row in _current_constant(content, "QUARTERLY_DEDUCTIONS").items():
             if "DTC" in row and "DTC" not in quarterly_ded.get(q, {}):
                 quarterly_ded.setdefault(q, {})["DTC"] = row["DTC"]
+
+        for name, block in (economics_blocks(econ) if econ else {}).items():
+            content = _safe_sub(content, rf"^{name} = \{{.*?\n\}}", block, name, flags=re.DOTALL | re.M)
+        if econ:
+            content = _safe_sub(content, r'^DATA_COPY_DATE = ".*?"', f'DATA_COPY_DATE = "{date.today().isoformat()}"', "DATA_COPY_DATE", flags=re.M)
 
         # Update FISCAL_REVENUE
         new_rev = "FISCAL_REVENUE = {\n"
@@ -355,9 +307,9 @@ def update_generate_script(revenue, deductions, disputes, quarterly_rev, quarter
         new_disputes += "}"
         content = _safe_sub(content, r"^DISPUTE_DATA = \{.*?\n\}", new_disputes, "DISPUTE_DATA", flags=re.DOTALL | re.M)
 
-        # Update PROMO_COSTS and CHARGEBACKS (every channel; 0 where the data has none)
+        # Update PROMO_COSTS and CHARGEBACKS (every channel; 0 where the data has none). No promotion with a cost: empty
         new_promo = "PROMO_COSTS = {\n"
-        for name in revenue:
+        for name in revenue if r_inputs["promo"] else ():
             new_promo += f'    "{name}": {r_inputs["promo"].get(name, 0.0):.2f},\n'
         new_promo += "}"
         content = _safe_sub(content, r"^PROMO_COSTS = \{.*?\n\}", new_promo, "PROMO_COSTS", flags=re.DOTALL | re.M)
@@ -438,28 +390,32 @@ def main():
     before = snapshot_json()
 
     print("[2/6] Querying revenue from cinderhaven-db...")
-    revenue = fetch_revenue()
+    econ = channel_economics.read(query)
+    revenue = {name: c["revenue"] for name, c in econ["channels"].items()}
     if not revenue:
         print("ERROR: No revenue data returned.", file=sys.stderr)
         sys.exit(1)
     print(f"  Found {len(revenue)} channels, total ${sum(revenue.values()):,.0f}")
 
     print("[3/6] Querying deductions and disputes...")
-    deductions = fetch_deductions()
+    deductions = {**fetch_deductions(), "DTC": econ["dtc"]}
     disputes = fetch_disputes()
     print(f"  {len(deductions)} channels with deductions")
     print(f"  {sum(d['disputes'] for d in disputes.values())} total disputes")
 
     print("[4/6] Querying quarterly data...")
-    quarterly_rev, quarterly_ded = fetch_quarterly_data()
+    quarterly_rev = {q: {n: c["revenue"] for n, c in row.items()} for q, row in econ["quarters"].items()}
+    quarterly_ded = fetch_quarterly_data()
+    for q, amount in econ["dtc_quarters"].items():
+        quarterly_ded.setdefault(q, {})["DTC"] = amount
     print(f"  {len(quarterly_rev)} quarters of revenue data")
     print(f"  {len(quarterly_ded)} quarters of deduction data")
-    r_inputs = fetch_r_inputs()
-    print(f"  promo ${sum(r_inputs['promo'].values()):,.2f}, "
+    r_inputs = {**fetch_r_inputs(), "promo": econ["promo"] or {}, "quarterly_promo": econ["promo_quarters"]}
+    print(f"  promo {'not in this data' if econ['promo'] is None else format(sum(econ['promo'].values()), ',.2f')}, "
           f"{sum(r_inputs['chargebacks'].values())} chargebacks")
 
     print("[5/6] Updating generate_json.py constants...")
-    update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs)
+    update_generate_script(revenue, deductions, disputes, quarterly_rev, quarterly_ded, r_inputs, econ)
 
     print("  Running generate_json.py...")
     result = subprocess.run(

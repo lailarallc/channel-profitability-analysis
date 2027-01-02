@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import channel_economics
 import prod_guard
 
 
@@ -39,7 +40,7 @@ except ImportError:
 # invoiced revenue per channel, certified replica 2026-06-12. Distributors
 # buy the same units at lower prices, so their COGS ratio is HIGHER than
 # retail. The previous hand-entered ratios (7.6-16.9% wholesale) were ~3x
-# low and inverted.
+# low and inverted. refresh_data.py rewrites them from the cost of the invoiced units.
 COGS_RATIOS = {
     "UNFI": 0.5349, "DPI Northwest": 0.5453, "KeHE": 0.5233,
     "DTC": 0.1740,
@@ -145,6 +146,7 @@ LABOUR_LABEL = "Dispute labour (assumption: 1.5 h x $35 per chargeback)"
 # same pull as where-the-money-comes-from's snapshot). Sums to the canon's
 # trade.promotional_spend.trailing_36m ($328,890.88); a test pins this.
 # Distributors and DTC carry no promotions in the data model.
+# Empty when no promotion in the data has a cost: it is not in the data, which is not $0.
 PROMO_COSTS = {
     "UNFI": 0.00, "DPI Northwest": 0.00, "KeHE": 0.00,
     "DTC": 0.00,
@@ -161,6 +163,17 @@ CHARGEBACKS = {
     "Costco": 252, "Regional Group": 139,
     "UNFI": 236, "KeHE": 161, "DPI Northwest": 87,
     "DTC": 71,
+}
+
+# The trade allowance the retailers' and distributors' orders accrued, 3-yr total and by quarter (owner, 2027-01-01: the
+# margin counts it, with the figure before it beside it). Empty on a copy of the data pulled before it was counted.
+TRADE_ALLOWANCE = {
+}
+QUARTERLY_ALLOWANCE = {
+}
+
+# The platform's own company margin and what closes the bridge to it, 3-yr totals; written with TRADE_ALLOWANCE.
+PLATFORM = {
 }
 
 # Canon bridge inputs (3-yr totals). The canon's contribution_commercial_pct
@@ -369,41 +382,17 @@ def _warn_fallback(stage, err):
 
 
 def fetch_live_channel_data():
-    """Fetch per-channel revenue, promo spend and chargeback counts from Postgres."""
+    """Fetch per-channel economics (channel_economics.read) and chargeback counts from Postgres."""
     conn = _pg_connect()
     if conn is None:
         return None, None
     try:
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-            cur.execute("""
-                SELECT retailer, revenue FROM (
-                    SELECT dr.retailer_name AS retailer,
-                           SUM(fo.total_value)::float AS revenue
-                    FROM public_marts.fct_retailer_orders fo
-                    JOIN public_marts.dim_retailers dr
-                         ON dr.retailer_id = fo.retailer_id
-                    GROUP BY dr.retailer_name
-                    UNION ALL
-                    SELECT dd.distributor_name AS retailer,
-                           SUM(fo.total_value)::float AS revenue
-                    FROM public_marts.fct_distributor_orders fo
-                    JOIN public_marts.dim_distributors dd
-                         ON dd.distributor_id = fo.distributor_id
-                    GROUP BY dd.distributor_name
-                    UNION ALL
-                    SELECT 'DTC' AS retailer,
-                           SUM(fo.gross_revenue)::float AS revenue
-                    FROM public_marts.fct_dtc_orders fo
-                ) combined ORDER BY revenue DESC
-            """)
-            rows = cur.fetchall()
-            revenue = {r["retailer"]: round(r["revenue"], 2) for r in rows}
-            # Promo spend: fct_promotions (retailers only), 3-yr total
-            cur.execute("""
-                SELECT retailer, SUM(promo_cost)::float AS promo
-                FROM public_marts.fct_promotions GROUP BY retailer
-            """)
-            promo = {r["retailer"]: round(r["promo"], 2) for r in cur.fetchall()}
+            def query(sql):
+                cur.execute(sql)
+                return [{k: None if v is None else str(v) for k, v in r.items()} for r in cur.fetchall()]
+
+            econ = channel_economics.read(query)
             # Chargeback counts, the base for the dispute-labour assumption
             cur.execute("""
                 SELECT channel, chargebacks FROM (
@@ -420,7 +409,7 @@ def fetch_live_channel_data():
                 ) combined
             """)
             chargebacks = {r["channel"]: int(r["chargebacks"]) for r in cur.fetchall()}
-        return revenue, {"promo": promo, "chargebacks": chargebacks}
+        return econ, {"chargebacks": chargebacks}
     except Exception as e:
         _warn_fallback("query", e)
         return None, None
@@ -448,6 +437,7 @@ def compute_channel_data():
         total_deductions = round(trade_ded + quality_fines + logistics_fines, 2)
 
         promo = round(PROMO_COSTS.get(name, 0) / YEARS, 2)
+        allowance = round(TRADE_ALLOWANCE.get(name, 0) / YEARS, 2)
         dispute = DISPUTE_DATA.get(name, {"disputes": 0, "events": 0})
         disputes_annual = round(dispute["disputes"] / YEARS)
         events_annual = round(dispute["events"] / YEARS)
@@ -456,7 +446,7 @@ def compute_channel_data():
         overhead = round(chargebacks_3yr * LABOUR_HOURS_PER_CHARGEBACK * OVERHEAD_RATE / YEARS, 2)
 
         layer_1 = gross_margin
-        layer_2 = round(layer_1 - trade_ded - promo, 2)
+        layer_2 = round(layer_1 - allowance - trade_ded - promo, 2)
         layer_3 = round(layer_2 - quality_fines - logistics_fines, 2)
         layer_4 = round(layer_3 - overhead, 2)
 
@@ -472,6 +462,7 @@ def compute_channel_data():
             "logistics_fines": round(logistics_fines, 2),
             "total_deductions": round(total_deductions, 2),
             "promo_costs": promo,
+            "trade_allowance": allowance,
             "operational_overhead": overhead,
             "disputes_filed": disputes_annual,
             "total_deduction_events": events_annual,
@@ -539,14 +530,18 @@ def generate_layers(channel_data):
             breakdown.sort(key=lambda x: x["amount"], reverse=True)
         if ch["promo_costs"] > 0:
             breakdown.append({"label": "Promotional Costs", "amount": ch["promo_costs"]})
+        if ch["trade_allowance"] > 0:
+            breakdown.insert(0, {"label": "Trade allowance", "amount": ch["trade_allowance"]})
         layer2_channels.append({
             "channel_name": name, "channel_type": ch["channel_type"],
             "value": ch["layer_2"], "previous_value": ch["layer_1"],
+            # the part of this step that is the allowance, so the page can show it as its own
+            **({"trade_allowance": ch["trade_allowance"]} if TRADE_ALLOWANCE else {}),
             "breakdown": breakdown
         })
     layers.append({
         "id": 2, "label": "After Trade Deductions",
-        "subtitle": "Short ships, promo billbacks, slotting fees",
+        "subtitle": ("Trade allowance, then short" if TRADE_ALLOWANCE else "Short") + " ships, promo billbacks, slotting fees",
         "channels": layer2_channels
     })
 
@@ -612,9 +607,10 @@ def generate_trends():
 
         for name in CHANNEL_ORDER:
             revenue = QUARTERLY_REVENUE[quarter_key].get(name, 0)
-            deductions = QUARTERLY_DEDUCTIONS[quarter_key].get(name, 0)
+            deductions = QUARTERLY_DEDUCTIONS.get(quarter_key, {}).get(name, 0)
             cogs = round(revenue * COGS_RATIOS[name], 2)
-            contribution = round(revenue - cogs - deductions, 2)
+            allowance = round(QUARTERLY_ALLOWANCE.get(quarter_key, {}).get(name, 0), 2)
+            contribution = round(revenue - cogs - allowance - deductions, 2)
             margin_pct = round((contribution / revenue) * 100, 1) if revenue > 0 else 0
 
             fines = round(deductions * fine_ratios[name], 2)
@@ -640,6 +636,7 @@ def generate_trends():
                 # deductions that is compliance fines. Count fines once.
                 "deductions": round(deductions, 2),
                 "fines": fines,
+                **({"trade_allowance": allowance} if TRADE_ALLOWANCE else {}),  # already off contribution and margin_pct
                 "promo": round(promo, 2),
                 "chargebacks": round(chargebacks_q, 2),
                 "overhead": overhead,
@@ -684,7 +681,19 @@ def generate_method(channel_data):
          "pts": round(canon_pct - (pts(contribution) + pts(labour) + pts(recoveries) - pts(chargeback_dollars)), 2)},
         {"label": "Canon: contribution_commercial_pct", "amount": canon_dollars, "pts": canon_pct},
     ]
+    basis = {}
+    if TRADE_ALLOWANCE:
+        bridge = channel_economics.bridge(contribution, labour, PLATFORM, YEARS)
+        canon_pct = bridge[-1]["pts"]
+        allowance = round(sum(ch["trade_allowance"] for ch in channel_data), 2)
+        basis = {
+            "trade_allowance": allowance,
+            "margin_before_allowance_pct": pts(contribution + allowance),
+            "promo_in_data": bool(PROMO_COSTS),
+            "canon_before_allowance_pct": round(PLATFORM["before_allowance"] / PLATFORM["revenue"] * 100, 2),
+        }
     return {
+        **basis,
         "revenue": revenue,
         "contribution": contribution,
         "margin_pct": pts(contribution),
@@ -692,7 +701,7 @@ def generate_method(channel_data):
         "margin_before_labour_pct": pts(before_labour),
         "labour_hours_per_chargeback": LABOUR_HOURS_PER_CHARGEBACK,
         "labour_rate": OVERHEAD_RATE,
-        "recorded_dispute_hours_3yr": RECORDED_DISPUTE_HOURS_3YR,
+        "recorded_dispute_hours_3yr": PLATFORM.get("recorded_hours", RECORDED_DISPUTE_HOURS_3YR),
         "assumed_dispute_hours_3yr": round(sum(CHARGEBACKS.values()) * LABOUR_HOURS_PER_CHARGEBACK, 2),
         "data_copy_date": DATA_COPY_DATE,
         "deductions_basis": "before recoveries",
@@ -708,14 +717,21 @@ def main():
     live_rev, live_extra = fetch_live_channel_data()
     if live_rev:
         matched = 0
+        PLATFORM.update(live_rev["platform"])
+        if live_rev["promo"] is None:
+            PROMO_COSTS.clear()
+            QUARTERLY_PROMO.clear()
         for name in CHANNEL_ORDER:
-            if name in live_rev:
-                FISCAL_REVENUE[name] = live_rev[name]
+            if name in live_rev["channels"]:
+                figures = live_rev["channels"][name]
+                FISCAL_REVENUE[name] = figures["revenue"]
+                COGS_RATIOS[name] = figures["cogs"] / figures["revenue"]
+                TRADE_ALLOWANCE[name] = figures["trade"]
                 matched += 1
             if name in live_extra["chargebacks"]:
                 CHARGEBACKS[name] = live_extra["chargebacks"][name]
-            if CHANNEL_TYPES[name] == "retailer":
-                PROMO_COSTS[name] = live_extra["promo"].get(name, 0.0)
+            if CHANNEL_TYPES[name] == "retailer" and live_rev["promo"] is not None:
+                PROMO_COSTS[name] = live_rev["promo"].get(name, 0.0)
         print(f"Revenue, promo, chargebacks: live from Postgres ({matched}/{len(CHANNEL_ORDER)} channels matched)")
     else:
         print("Revenue: using hardcoded snapshot (Postgres unavailable)")

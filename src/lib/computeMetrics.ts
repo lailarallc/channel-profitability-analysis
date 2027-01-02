@@ -20,6 +20,8 @@ export interface TrendChannel {
   deductions: number;
   /** The compliance-fine part of `deductions` (not an extra cost) */
   fines: number;
+  /** Trade allowance in the quarter: already off `contribution` and `margin_pct`. Absent when the data has none. */
+  trade_allowance?: number;
   promo: number;
   /** Chargebacks in the quarter: the base for the assumed dispute labour */
   chargebacks: number;
@@ -79,6 +81,7 @@ interface TrendAgg {
   cogs: number;
   deductions: number;
   fines: number;
+  allowance: number;
   promo: number;
   chargebacks: number;
   overhead: number;
@@ -95,11 +98,12 @@ export function synthesizeFromTrends(
   const agg = new Map<string, TrendAgg>();
   for (const q of filtered) {
     for (const c of q.channels) {
-      const prev = agg.get(c.channel_name) ?? { type: c.channel_type, revenue: 0, cogs: 0, deductions: 0, fines: 0, promo: 0, chargebacks: 0, overhead: 0, disputes_filed: 0, contribution: 0 };
+      const prev = agg.get(c.channel_name) ?? { type: c.channel_type, revenue: 0, cogs: 0, deductions: 0, fines: 0, allowance: 0, promo: 0, chargebacks: 0, overhead: 0, disputes_filed: 0, contribution: 0 };
       prev.revenue += c.revenue;
       prev.cogs += c.cogs;
       prev.deductions += c.deductions;
       prev.fines += c.fines;
+      prev.allowance += c.trade_allowance ?? 0;
       prev.promo += c.promo;
       prev.chargebacks += c.chargebacks;
       prev.overhead += c.overhead;
@@ -128,7 +132,8 @@ export function synthesizeFromTrends(
       value: fn(d),
     }));
 
-  // trends.json `contribution` = revenue - cogs - deductions, where deductions
+  // trends.json `contribution` = revenue - cogs - trade allowance (if the data
+  // has one) - deductions, where deductions
   // already include compliance fines (`fines` is that part, not an extra cost).
   // So the stack moves fines from the deductions step to the fines step and
   // counts them once, then subtracts promo and the assumed dispute labour:
@@ -137,7 +142,7 @@ export function synthesizeFromTrends(
   const layers: Layer[] = [
     { id: 0, label: 'Revenue', subtitle: '', channels: layerChannels(d => d.revenue) },
     { id: 1, label: 'Gross Margin', subtitle: '', channels: layerChannels(d => d.revenue - d.cogs) },
-    { id: 2, label: 'After Deductions', subtitle: '', channels: layerChannels(d => d.contribution + d.fines - d.promo) },
+    { id: 2, label: 'After Deductions', subtitle: '', channels: layerChannels(d => d.contribution + d.fines - d.promo).map(c => ({ ...c, trade_allowance: agg.get(c.channel_name)!.allowance })) },
     { id: 3, label: 'After Fines', subtitle: '', channels: layerChannels(d => d.contribution - d.promo) },
     { id: 4, label: 'Net Contribution', subtitle: '', channels: layerChannels(d => d.contribution - d.promo - d.overhead) },
   ];
@@ -150,6 +155,8 @@ export interface LayerChannel {
   channel_type: string;
   value: number;
   previous_value?: number;
+  /** On layer 2: the part of the step that is the trade allowance */
+  trade_allowance?: number;
   breakdown?: BreakdownItem[];
 }
 
@@ -171,6 +178,7 @@ export interface CostProfile {
   revenue: number;
   cogs: number;
   grossMargin: number;
+  tradeAllowance: number;
   tradeDeductions: number;
   afterDeductions: number;
   complianceFines: number;
@@ -180,6 +188,8 @@ export interface CostProfile {
   marginPct: number;
   /** Margin before the assumed dispute-labour step (after fines) */
   marginBeforeLabourPct: number;
+  /** The same margin with the trade allowance added back */
+  marginBeforeAllowancePct: number;
 }
 
 export interface SegmentSummary extends CostProfile {
@@ -229,6 +239,9 @@ export function computeSegmentSummaries(channels: Channel[], layers: Layer[]): S
     const afterDeductions = sumLayer(2);
     const afterFines = sumLayer(3);
     const netContribution = sumLayer(4);
+    const tradeAllowance = (layers.find(l => l.id === 2)?.channels ?? [])
+      .filter(c => channelNames.has(c.channel_name))
+      .reduce((sum, c) => sum + (c.trade_allowance ?? 0), 0);
 
     return {
       name: SEGMENT_DISPLAY[type],
@@ -236,7 +249,8 @@ export function computeSegmentSummaries(channels: Channel[], layers: Layer[]): S
       revenue,
       cogs: revenue - afterCogs,
       grossMargin: afterCogs,
-      tradeDeductions: afterCogs - afterDeductions,
+      tradeAllowance,
+      tradeDeductions: afterCogs - afterDeductions - tradeAllowance,
       afterDeductions,
       complianceFines: afterDeductions - afterFines,
       afterFines,
@@ -244,6 +258,7 @@ export function computeSegmentSummaries(channels: Channel[], layers: Layer[]): S
       netContribution,
       marginPct: revenue > 0 ? (netContribution / revenue) * 100 : 0,
       marginBeforeLabourPct: revenue > 0 ? (afterFines / revenue) * 100 : 0,
+      marginBeforeAllowancePct: revenue > 0 ? ((netContribution + tradeAllowance) / revenue) * 100 : 0,
       channelCount: segChannels.length,
     };
   });
@@ -268,6 +283,7 @@ export function computeChannelSummary(channelName: string, layers: Layer[]): Cha
   const afterDeductions = l2?.value ?? afterCogs;
   const afterFines = l3?.value ?? afterDeductions;
   const netContribution = l4?.value ?? afterFines;
+  const tradeAllowance = l2?.trade_allowance ?? 0;
 
   return {
     name: channelName,
@@ -275,7 +291,8 @@ export function computeChannelSummary(channelName: string, layers: Layer[]): Cha
     revenue,
     cogs: revenue - afterCogs,
     grossMargin: afterCogs,
-    tradeDeductions: afterCogs - afterDeductions,
+    tradeAllowance,
+    tradeDeductions: afterCogs - afterDeductions - tradeAllowance,
     afterDeductions,
     complianceFines: afterDeductions - afterFines,
     afterFines,
@@ -283,6 +300,7 @@ export function computeChannelSummary(channelName: string, layers: Layer[]): Cha
     netContribution,
     marginPct: revenue > 0 ? (netContribution / revenue) * 100 : 0,
     marginBeforeLabourPct: revenue > 0 ? (afterFines / revenue) * 100 : 0,
+    marginBeforeAllowancePct: revenue > 0 ? ((netContribution + tradeAllowance) / revenue) * 100 : 0,
     deductionBreakdown: (l2?.breakdown ?? []).filter(b => b.amount > 0),
     fineBreakdown: (l3?.breakdown ?? []).filter(b => b.amount > 0),
     overheadBreakdown: (l4?.breakdown ?? []).filter(b => b.amount > 0),
@@ -293,6 +311,7 @@ export function buildWaterfallSteps(profile: CostProfile): WaterfallStep[] {
   const all: WaterfallStep[] = [
     { label: 'Revenue', value: profile.revenue, type: 'start', runningTotal: profile.revenue },
     { label: 'COGS', value: profile.cogs, type: 'subtract', runningTotal: profile.grossMargin },
+    { label: 'Trade', value: profile.tradeAllowance, type: 'subtract', runningTotal: profile.grossMargin - profile.tradeAllowance },
     { label: 'Deductions', value: profile.tradeDeductions, type: 'subtract', runningTotal: profile.afterDeductions },
     { label: 'Fines', value: profile.complianceFines, type: 'subtract', runningTotal: profile.afterFines },
     { label: 'Labour*', value: profile.disputeOverhead, type: 'subtract', runningTotal: profile.netContribution },

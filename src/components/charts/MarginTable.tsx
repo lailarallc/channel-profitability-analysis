@@ -10,6 +10,8 @@ export interface MarginRow {
   margin_pct: number;
   /** Margin before the assumed dispute-labour step */
   margin_before_labour_pct: number;
+  /** Margin with the trade allowance added back; shown only when the data has an allowance */
+  margin_before_allowance_pct: number;
   erosion: number;
 }
 
@@ -17,9 +19,10 @@ interface MarginTableProps {
   rows: MarginRow[];
   highlight?: string;
   periodLabel?: string;
+  showBeforeAllowance?: boolean;
 }
 
-type SortKey = 'channel_name' | 'revenue' | 'contribution' | 'margin_before_labour_pct' | 'margin_pct' | 'erosion';
+type SortKey = 'channel_name' | 'revenue' | 'contribution' | 'margin_before_labour_pct' | 'margin_pct' | 'margin_before_allowance_pct' | 'erosion';
 
 const SEGMENT_DOT: Record<string, string> = {
   retailer: SEGMENT_COLORS.retailer,
@@ -27,7 +30,11 @@ const SEGMENT_DOT: Record<string, string> = {
   DTC: SEGMENT_COLORS.dtc,
 };
 
-const COLUMNS: { key: SortKey; label: string; align: 'left' | 'right' }[] = [
+type Column = { key: SortKey; label: string; align: 'left' | 'right' };
+
+const BEFORE_ALLOWANCE: Column = { key: 'margin_before_allowance_pct', label: 'Before trade allowance', align: 'right' };
+
+const COLUMNS: Column[] = [
   { key: 'channel_name', label: 'Channel', align: 'left' },
   { key: 'revenue', label: 'Revenue', align: 'right' },
   { key: 'contribution', label: 'Net Contribution', align: 'right' },
@@ -36,7 +43,8 @@ const COLUMNS: { key: SortKey; label: string; align: 'left' | 'right' }[] = [
   { key: 'erosion', label: 'Erosion', align: 'right' },
 ];
 
-export default function MarginTable({ rows, highlight, periodLabel }: MarginTableProps) {
+export default function MarginTable({ rows, highlight, periodLabel, showBeforeAllowance }: MarginTableProps) {
+  const columns = showBeforeAllowance ? [...COLUMNS.slice(0, 5), BEFORE_ALLOWANCE, COLUMNS[5]] : COLUMNS;
   const [sortKey, setSortKey] = useState<SortKey>('margin_pct');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -84,7 +92,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
       <table className="margin-table" role="table" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONTS.sans, fontSize: '14px' }}>
         <thead role="rowgroup">
           <tr role="row" style={{ borderBottom: `2px solid ${CHART_COLORS.gridline}`, textAlign: 'left' }}>
-            {COLUMNS.map(col => (
+            {columns.map(col => (
               <th
                 key={col.key}
                 role="columnheader"
@@ -131,6 +139,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                   }}>
                     {medianMargin.toFixed(1)}%
                   </td>
+                  {showBeforeAllowance && <td role="cell" style={{ padding: '8px 12px' }} />}
                   <td role="cell" style={{ padding: '8px 12px' }} />
                 </tr>
               )}
@@ -165,6 +174,11 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
                 <td role="cell" data-label={COLUMNS[4].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {m.margin_pct.toFixed(1)}%
                 </td>
+                {showBeforeAllowance && (
+                  <td role="cell" data-label={BEFORE_ALLOWANCE.label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {m.margin_before_allowance_pct.toFixed(1)}%
+                  </td>
+                )}
                 <td role="cell" data-label={COLUMNS[5].label} style={{ padding: '8px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCompact(m.erosion)}
                 </td>
@@ -196,6 +210,7 @@ export default function MarginTable({ rows, highlight, periodLabel }: MarginTabl
               }}>
                 {medianMargin.toFixed(1)}%
               </td>
+              {showBeforeAllowance && <td role="cell" style={{ padding: '8px 12px' }} />}
               <td role="cell" style={{ padding: '8px 12px' }} />
             </tr>
           )}

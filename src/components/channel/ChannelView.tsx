@@ -152,6 +152,9 @@ export default function ChannelView({ channelName, layers, trends, periodLabel, 
           <span style={{ fontSize: '12px', color: CHART_COLORS.axisText, textTransform: 'uppercase' as const, letterSpacing: '0.5px' }}>Margin</span>
           <div style={{ fontSize: '22px', fontWeight: 700, color: WATERFALL_COLORS.net, fontFamily: FONTS.serif }}>{summary.marginPct.toFixed(1)}%</div>
           <div style={{ fontSize: '12px', color: CHART_COLORS.axisText }}>{summary.marginBeforeLabourPct.toFixed(1)}% before assumed dispute labour</div>
+          {summary.tradeAllowance > 0 && (
+            <div style={{ fontSize: '12px', color: CHART_COLORS.axisText }}>{summary.marginBeforeAllowancePct.toFixed(1)}% before the trade allowance</div>
+          )}
         </div>
       </div>
 
@@ -178,7 +181,7 @@ export default function ChannelView({ channelName, layers, trends, periodLabel, 
         gap: '32px',
       }}>
         <BreakdownSection
-          title={channelName === 'DTC' ? 'Channel Operating Costs' : 'Trade Deductions'}
+          title={channelName === 'DTC' ? 'Channel Operating Costs' : summary.tradeAllowance > 0 ? 'Trade Allowance and Deductions' : 'Trade Deductions'}
           items={summary.deductionBreakdown}
           color={WATERFALL_COLORS.cost}
         />

@@ -70,7 +70,7 @@ def test_it_signs_in_once_as_the_projects_own_login(refresh):
 def test_without_a_url_it_stops_and_guesses_no_login(refresh, monkeypatch):
     monkeypatch.delenv("DATABASE_URL")
     with pytest.raises(SystemExit, match="no login is guessed"):
-        refresh.fetch_revenue()
+        refresh.fetch_deductions()
     assert refresh.dsns == []
 
 

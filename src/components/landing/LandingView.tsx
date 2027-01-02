@@ -77,6 +77,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
         contribution: summary?.netContribution ?? 0,
         margin_pct: summary?.marginPct ?? 0,
         margin_before_labour_pct: summary?.marginBeforeLabourPct ?? 0,
+        margin_before_allowance_pct: summary?.marginBeforeAllowancePct ?? 0,
         erosion: (summary?.revenue ?? 0) - (summary?.netContribution ?? 0),
       };
     });
@@ -154,6 +155,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
               </div>
               <p style={{ fontFamily: FONTS.sans, fontSize: '12px', color: CHART_COLORS.axisText, margin: '0 0 6px' }}>
                 {seg.marginBeforeLabourPct.toFixed(1)}% before assumed dispute labour
+                {seg.tradeAllowance > 0 && <><br />{seg.marginBeforeAllowancePct.toFixed(1)}% before the trade allowance</>}
               </p>
               <div style={{
                 height: '8px',
@@ -211,7 +213,7 @@ export default function LandingView({ channels, layers, trends, periodLabel, tre
       <h3 style={{ fontFamily: FONTS.serif, fontSize: '22px', fontWeight: 700, color: CHART_COLORS.ink, margin: '0 0 12px' }}>
         The Full Picture
       </h3>
-      <MarginTable rows={tableRows} periodLabel={periodLabel} />
+      <MarginTable rows={tableRows} periodLabel={periodLabel} showBeforeAllowance={segments.some(s => s.tradeAllowance > 0)} />
     </div>
 
     <div style={{ marginTop: '64px' }}>
