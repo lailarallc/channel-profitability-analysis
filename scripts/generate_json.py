@@ -207,7 +207,13 @@ CHANNEL_ORDER = [
 ]
 
 TRADE_TYPES = ["promo_billback", "pricing_error", "short_ship", "slotting"]
-COMPLIANCE_TYPES = ["label_fine", "spoilage", "damaged", "pallet_fine", "late_delivery"]
+# The platform's types since 2026-12-23 sit beside the old names, which the
+# constants above still carry until the next refresh.
+LOGISTICS_FINE_TYPES = ["late_delivery", "late_otif"]
+QUALITY_FINE_TYPES = ["label_fine", "spoilage", "damaged", "pallet_fine",
+                      "label_pallet_asn", "spoilage_shortdated", "damaged_unsaleables",
+                      "receiving_miscount", "overage", "post_audit", "other"]
+COMPLIANCE_TYPES = QUALITY_FINE_TYPES + LOGISTICS_FINE_TYPES
 
 DTC_CHANNEL_COST_TYPES = ["shipping_fulfillment", "platform_payment_fees"]
 DTC_RETURNS_TYPES = ["returns_refunds", "chargebacks_dtc"]
@@ -218,6 +224,10 @@ TYPE_LABELS = {
     "label_fine": "Label Fines", "spoilage": "Spoilage",
     "damaged": "Damaged Goods", "pallet_fine": "Pallet Fines",
     "late_delivery": "Late Delivery",
+    "late_otif": "Late Delivery", "damaged_unsaleables": "Damaged Goods",
+    "spoilage_shortdated": "Spoilage & Short-Dated", "receiving_miscount": "Receiving Miscounts",
+    "label_pallet_asn": "Label, Pallet & Ship-Notice Fines", "overage": "Overage",
+    "post_audit": "Post-Audit Claims", "other": "Other Deductions",
     "shipping_fulfillment": "Shipping & Fulfillment",
     "platform_payment_fees": "Platform & Payment Fees",
     "returns_refunds": "Returns & Refunds",
@@ -433,8 +443,8 @@ def compute_channel_data():
             logistics_fines = 0
         else:
             trade_ded = round(sum(deductions.get(t, (0, 0))[0] for t in TRADE_TYPES) / YEARS, 2)
-            quality_fines = round(sum(deductions.get(t, (0, 0))[0] for t in ["label_fine", "spoilage", "damaged", "pallet_fine"]) / YEARS, 2)
-            logistics_fines = round(deductions.get("late_delivery", (0, 0))[0] / YEARS, 2)
+            quality_fines = round(sum(deductions.get(t, (0, 0))[0] for t in QUALITY_FINE_TYPES) / YEARS, 2)
+            logistics_fines = round(sum(deductions.get(t, (0, 0))[0] for t in LOGISTICS_FINE_TYPES) / YEARS, 2)
         total_deductions = round(trade_ded + quality_fines + logistics_fines, 2)
 
         promo = round(PROMO_COSTS.get(name, 0) / YEARS, 2)
@@ -590,7 +600,7 @@ def generate_trends():
             fines_total = sum(deds.get(t, (0, 0))[0] for t in DTC_RETURNS_TYPES)
             trade_total = sum(deds.get(t, (0, 0))[0] for t in DTC_CHANNEL_COST_TYPES)
         else:
-            fines_total = sum(deds.get(t, (0, 0))[0] for t in ["label_fine", "spoilage", "damaged", "pallet_fine", "late_delivery"])
+            fines_total = sum(deds.get(t, (0, 0))[0] for t in COMPLIANCE_TYPES)
             trade_total = sum(deds.get(t, (0, 0))[0] for t in TRADE_TYPES)
         total = trade_total + fines_total
         fine_ratios[name] = fines_total / total if total > 0 else 0
